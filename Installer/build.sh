@@ -4,6 +4,15 @@ set -euo pipefail
 APP=${1:-../Source/build/Release/chichi77 KeyKey.app}
 VERSION=$(/usr/bin/plutil -extract CFBundleVersion raw "$APP/Contents/Info.plist")
 
+# RTF headings can contain escaped Unicode, invisible to a plain text search.
+for license in Resources/{English,zh_TW}.lproj/License.rtf; do
+    heading=$(/usr/bin/textutil -convert txt -stdout "$license" | sed -n '1p')
+    if [[ "$heading" != "好好打注音" ]]; then
+        echo "Unexpected product heading in $license" >&2
+        exit 1
+    fi
+done
+
 STAGE=$(mktemp -d)
 trap 'rm -rf "$STAGE"' EXIT
 mkdir -p "$STAGE/Library/Input Methods"
