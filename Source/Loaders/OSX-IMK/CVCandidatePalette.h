@@ -1,5 +1,12 @@
 #import <Cocoa/Cocoa.h>
 
+static inline NSAppearance *CVCandidateAppearance(NSString *mode)
+{
+    if ([mode isEqual:@"light"]) return [NSAppearance appearanceNamed:NSAppearanceNameAqua];
+    if ([mode isEqual:@"dark"]) return [NSAppearance appearanceNamed:NSAppearanceNameDarkAqua];
+    return nil; // Inherit the current system appearance.
+}
+
 static inline NSArray *CVPaletteNames(void)
 {
     return @[@"Teal", @"Indigo", @"Amber", @"Graphite"];

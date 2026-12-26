@@ -166,6 +166,8 @@ static NSRect CVVisibleFrameForPoint(NSPoint point)
 	}
 
 
+    NSWindow *window = [self window];
+    window.appearance = [NSColor cvCandidateAppearance];
     NSPoint newPosition = position;
 	NSPoint previousScrollPoint = [[_scrollView contentView] bounds].origin;
 
@@ -178,13 +180,15 @@ static NSRect CVVisibleFrameForPoint(NSPoint point)
 	[[[self window] contentView] setBorderColor:[NSColor clearColor]];
 	[_tableView setTablebackgroundColor:_backgroundColor];
 
-	NSColor *highlightColor = [NSColor highlightGradientFromColor];
-    [_highlightTextColor release];
-    _highlightTextColor = [CVSelectionInk(highlightColor) retain];
-	[_previousButton setImage:[self imagePrev:_foregroundColor]];
-	[_previousButton setAlternateImage:[self imagePrev:highlightColor]];
-	[_nextButton setImage:[self imageNext:_foregroundColor]];
-	[_nextButton setAlternateImage:[self imageNext:highlightColor]];
+    [window.effectiveAppearance performAsCurrentDrawingAppearance:^{
+        NSColor *highlightColor = [NSColor highlightGradientFromColor];
+        [_highlightTextColor release];
+        _highlightTextColor = [CVSelectionInk(highlightColor) retain];
+        [_previousButton setImage:[self imagePrev:_foregroundColor]];
+        [_previousButton setAlternateImage:[self imagePrev:highlightColor]];
+        [_nextButton setImage:[self imageNext:_foregroundColor]];
+        [_nextButton setAlternateImage:[self imageNext:highlightColor]];
+    }];
 
     // update the content
     size_t fromIndex = panel->currentPage() * panel->candidatesPerPage();
@@ -232,14 +236,14 @@ static NSRect CVVisibleFrameForPoint(NSPoint point)
 		NSString *k = [NSString stringWithUTF8String:keyString.c_str()];
 		NSMutableDictionary *d = [NSMutableDictionary dictionary];
 		[d setValue:c forKey:@"candidate"];
-		NSImage *i = nil;
-		if (index == highlightedIndex && panel->isInControl()){
-			i = [CVTextDecoration imageWithACharacterInACircle:k foreground:_highlightTextColor background:[NSColor clearColor]];
-		}
-		else {
-			i = [CVTextDecoration imageWithACharacterInACircle:k foreground:[NSColor secondaryLabelColor] background:[NSColor clearColor]];
-		}
-		[d setValue:i forKey:@"key"];
+		BOOL selected = index == highlightedIndex && panel->isInControl();
+        __block NSImage *i = nil;
+        [window.effectiveAppearance performAsCurrentDrawingAppearance:^{
+            i = [CVTextDecoration imageWithACharacterInACircle:k
+                foreground:(selected ? _highlightTextColor : NSColor.secondaryLabelColor)
+                background:NSColor.clearColor];
+        }];
+        [d setValue:i forKey:@"key"];
 
 		float currentWidth = ceil([c size].width);
 		if (currentWidth >= _width)
@@ -299,7 +303,7 @@ static NSRect CVVisibleFrameForPoint(NSPoint point)
 	// Finish resizing the window and its logical coordinate system before laying
 	// out any children. Their XIB autoresizing masks must not inherit an
 	// intermediate size from the previous candidate window.
-	NSWindow *window = [self window];
+
 	BOOL outlineChanged = !NSEqualSizes([window frame].size, windowFrame.size) ||
 		!NSEqualSizes([[window contentView] bounds].size, unscaledWindowSize);
 	CVSetScaledCandidateWindowFrame(window, windowFrame, unscaledWindowSize);

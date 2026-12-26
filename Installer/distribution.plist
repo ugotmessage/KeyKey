@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8" standalone="no"?>
 <installer-gui-script minSpecVersion="1">
-    <title>chichi77 KeyKey</title>
+    <title>好好打注音</title>
     <organization>io.github.polobread</organization>
     <domains enable_localSystem="true"/>
     <!-- These are Installer evaluation architectures, not payload architectures.
@@ -43,8 +43,8 @@
     <choice
         id="io.github.polobread.chichi77.installerpackage"
         visible="false"
-        title="chichi77 KeyKey"
-        description="chichi77 KeyKey"
+        title="好好打注音"
+        description="好好打注音"
         start_selected="true">
       <pkg-ref id="io.github.polobread.chichi77.installerpackage" onConclusion="None"/>
     </choice>

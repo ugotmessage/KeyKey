@@ -1,3 +1,4 @@
+#import "../KeyKeyGitHubReleases.h"
 // Copyright (c) 2026 Chui Ping Cheng. MIT License.
 #import "../KeyKeyMacUpdater.h"
 #include <dispatch/dispatch.h>
@@ -276,6 +277,17 @@ static void CheckPackageFallback(NSString *root, NSString *key, BOOL changed)
 int main(int argc, const char *argv[])
 {
     @autoreleasepool {
+        NSArray *releases = @[
+            @{@"tag_name":@"v2.0.0", @"draft":@NO, @"prerelease":@NO},
+            @{@"tag_name":@"v2.1.0-beta10", @"draft":@NO, @"prerelease":@YES},
+            @{@"tag_name":@"v2.1.0-beta2", @"draft":@NO, @"prerelease":@YES},
+            @{@"tag_name":@"v9.0.0", @"draft":@YES, @"prerelease":@NO},
+            @{@"tag_name":@"v3.0.0-evil", @"draft":@NO, @"prerelease":@NO}];
+        Check(!KKLatestRelease(@[], NO), @"empty repository");
+        Check([KKLatestRelease(releases, NO) isEqual:@"2.0.0"], @"stable excludes beta and drafts");
+        Check([KKLatestRelease(releases, YES) isEqual:@"2.1.0-beta10"], @"numeric beta order");
+        Check(KKNewer(@"2.0.0", @"2.0.0-beta1") && !KKNewer(@"2.0.0-beta1", @"2.0.0"), @"stable follows beta");
+        Check(KKNewer(@"2.10.0", @"2.9.0") && !KKNewer(@"2.0.0", @"2.0.0"), @"version order");
         if (argc > 1 && strcmp(argv[1], "--self-host") == 0) {
             NSBundle *host = [NSBundle mainBundle];
             Check([[host bundleIdentifier] hasPrefix:@"io.github.polobread.KeyKeyUpdaterIsolatedTest.SelfHost."],

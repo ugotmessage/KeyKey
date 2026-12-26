@@ -1,5 +1,6 @@
 // Copyright (c) 2026 Chui Ping Cheng. MIT License.
 #import "KeyKeyMacUpdater.h"
+#import "KeyKeyGitHubReleases.h"
 
 // Keep Sparkle's download/install UI and signature validation. Query progress,
 // no-update results and query errors belong in Preferences instead of modal
@@ -166,6 +167,7 @@ static NSURL *ReviewedFeed(id value)
                  compositionCheck:(BOOL (^)(void))compositionCheck
 {
     if ((self = [super init])) {
+        _github = [[host objectForInfoDictionaryKey:@"KeyKeyGitHubRepository"] isEqual:@"ugotmessage/KeyKey"];
         _host = [host retain]; _engine = [engine retain];
         _compositionCheck = [compositionCheck copy];
         _stableFeed = [ReviewedFeed([host objectForInfoDictionaryKey:@"SUFeedURL"]) retain];
@@ -191,7 +193,7 @@ static NSURL *ReviewedFeed(id value)
         id consent = [_preferences objectForKey:@"KeyKeyBetaUpdates"];
         _betaEnabled = [consent isKindOfClass:[NSNumber class]] && [consent boolValue];
         _feed = [(_betaEnabled ? _betaFeed : _stableFeed) retain];
-        _configured = _keyValid && _feed != nil;
+        _configured = _github || (_keyValid && _feed != nil);
         [self setPhase:@"unconfigured" message:@"尚未設定正式更新網址與公開金鑰；此建置不會連線。"];
         _latestVersion = [@"" copy];
     }
@@ -212,6 +214,13 @@ static NSURL *ReviewedFeed(id value)
 {
     NSAssert([NSThread isMainThread], @"macOS updater runs on the main thread");
     if (_started || _stopped || !_configured) return;
+    if (_github) {
+        _started = YES;
+        _automaticNotBefore = [[NSDate dateWithTimeIntervalSinceNow:600] retain];
+        [self updateAutomaticTimer];
+        [self setPhase:@"idle" message:@"從 ugotmessage/KeyKey 檢查版本，請至 GitHub Releases 手動下載安裝。"];
+        return;
+    }
     if (!_engine) {
         NSString *path = [[_host privateFrameworksPath] stringByAppendingPathComponent:@"Sparkle.framework"];
         NSError *error = nil;
@@ -257,6 +266,7 @@ static NSURL *ReviewedFeed(id value)
 
 - (void)stop
 {
+    [_releaseTask cancel]; [_releaseTask release]; _releaseTask = nil;
     _stopped = YES; _busy = NO; _installationRequested = NO;
     void (^cancel)(void) = [_cancelCheck copy];
     [self clearCheckDeadline];
@@ -275,12 +285,49 @@ static NSURL *ReviewedFeed(id value)
     BOOL ready = _configured && _started && !_stopped;
     return [NSDictionary dictionaryWithObjectsAndKeys:
         @(ready), @"configured", @(ready && _automaticChecks), @"automatic",
-        @(_betaEnabled), @"beta", @(!_stopped && _keyValid && _stableFeed && _betaFeed && !_busy &&
+        @(_betaEnabled), @"beta", @(!_stopped && (_github || (_keyValid && _stableFeed && _betaFeed)) && !_busy &&
             !_pendingInstallation && !_installationRequested && ![_engine sessionInProgress]), @"canChangeBeta",
-        @(ready && !_busy && !_pendingInstallation && [_engine canCheckForUpdates] && ![_engine sessionInProgress]), @"canCheck",
+        @(ready && !_busy && !_pendingInstallation && (_github || [_engine canCheckForUpdates]) && ![_engine sessionInProgress]), @"canCheck",
         @(_busy && [_phase isEqualToString:@"checking"]), @"checking", _phase ?: @"unconfigured", @"phase", _message ?: @"", @"message",
         [_host objectForInfoDictionaryKey:@"KeyKeyReleaseVersion"] ?: [_host objectForInfoDictionaryKey:@"CFBundleShortVersionString"] ?: @"", @"currentVersion",
-        _latestVersion ?: @"", @"latestVersion", [_engine lastUpdateCheckDate] ?: (id)@"", @"lastCheck", nil];
+        _latestVersion ?: @"", @"latestVersion", (_github ? _lastUpdateAttempt : [_engine lastUpdateCheckDate]) ?: (id)@"", @"lastCheck", nil];
+}
+
+// Only read version metadata. Never execute or open a URL supplied by a release.
+- (void)checkGitHubReleases
+{
+    [self setPhase:@"checking" message:@"正在檢查 GitHub Releases…"];
+    [_latestVersion release]; _latestVersion = [@"" copy];
+    NSURL *url = [NSURL URLWithString:@"https://api.github.com/repos/ugotmessage/KeyKey/releases?per_page=100"];
+    NSMutableURLRequest *request = [NSMutableURLRequest requestWithURL:url
+        cachePolicy:NSURLRequestReloadIgnoringLocalCacheData timeoutInterval:10];
+    request.HTTPShouldHandleCookies = NO;
+    [request setValue:@"HaoHaoZhuyin" forHTTPHeaderField:@"User-Agent"];
+    _releaseTask = [[[NSURLSession sharedSession] dataTaskWithRequest:request
+        completionHandler:^(NSData *data, NSURLResponse *response, NSError *error) {
+        BOOL ok = !error && [response isKindOfClass:NSHTTPURLResponse.class] &&
+            [(NSHTTPURLResponse *)response statusCode] == 200 && [response.URL isEqual:url];
+        id rows = ok && data ? [NSJSONSerialization JSONObjectWithData:data options:0 error:NULL] : nil;
+        dispatch_async(dispatch_get_main_queue(), ^{
+            if (_stopped) return;
+            [_releaseTask release]; _releaseTask = nil;
+            _busy = NO;
+            if (![rows isKindOfClass:NSArray.class]) {
+                [self setPhase:@"failed" message:@"無法讀取 GitHub Releases，請稍後再試。"];
+                return;
+            }
+            NSString *best = KKLatestRelease(rows, _betaEnabled);
+            if (!best) {
+                [self setPhase:@"empty" message:@"GitHub 尚未發布符合目前設定的版本。"];
+                return;
+            }
+            [_latestVersion release]; _latestVersion = [best copy];
+            BOOL newer = KKNewer(best, [self snapshot][@"currentVersion"]);
+            [self setPhase:newer ? @"available" : @"current"
+                message:newer ? @"有新版本，請至 GitHub Releases 下載安裝。" : @"目前沒有更新的版本。"];
+        });
+    }] retain];
+    [_releaseTask resume];
 }
 
 - (void)checkForUpdates
@@ -295,6 +342,7 @@ static NSURL *ReviewedFeed(id value)
     // Keep a memory deadline too: a failed disk write must never cause a retry loop.
     [self updateAutomaticTimer];
     _busy = YES;
+    if (_github) { [self checkGitHubReleases]; return; }
     [self setPhase:@"checking" message:@"正在檢查簽章更新…"];
     [_engine checkForUpdates];
 }
@@ -380,13 +428,13 @@ static NSURL *ReviewedFeed(id value)
     _betaEnabled = enabled;
     [_preferences setBool:enabled forKey:@"KeyKeyBetaUpdates"];
     [_feed release]; _feed = [(enabled ? _betaFeed : _stableFeed) retain];
-    _configured = _keyValid && _feed != nil;
+    _configured = _github || (_keyValid && _feed != nil);
     [_latestVersion release]; _latestVersion = [@"" copy];
     if (!_started) [self start];
     if (!_started) return NO;
     // Recompute the schedule without performing a network check here.
     if ([_engine respondsToSelector:@selector(resetUpdateCycle)]) [_engine resetUpdateCycle];
-    [self setPhase:@"idle" message:enabled ? @"已選擇 beta 測試版來源；下載與安裝仍需確認。" : @"已選擇正式版來源。"];
+    [self setPhase:@"idle" message:enabled ? @"已包含 beta 測試版。" : @"已選擇正式版來源。"];
     return YES;
 }
 
@@ -588,7 +636,7 @@ static NSURL *ReviewedFeed(id value)
     BOOL retryFeed = !_checkTimedOut && !_usingGitHubFeed && GitHubFeedURL(_feed) &&
         [_phase isEqualToString:@"checking"] && !_retryDownload &&
         ((_retryFeed && !error) || DownloadUnavailable(error, _feed));
-    if ((retryFeed || _retryDownload) && [_engine canCheckForUpdates] && ![_engine sessionInProgress]) {
+    if ((retryFeed || _retryDownload) && (_github || [_engine canCheckForUpdates]) && ![_engine sessionInProgress]) {
         _usingGitHubFeed |= retryFeed;
         _retryFeed = _retryDownload = NO;
         _busy = YES;

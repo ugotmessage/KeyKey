@@ -60,6 +60,18 @@ file for terms.
 
 @implementation TakaoGlobal
 
+- (NSString *)candidateAppearanceMode
+{
+    NSString *mode = [_takaoDictionary objectForKey:@"CandidateAppearance"];
+    return CVCandidateAppearance(mode) ? mode : @"system";
+}
+
+- (void)setCandidateAppearanceMode:(NSString *)mode
+{
+    [_takaoDictionary setObject:mode forKey:@"CandidateAppearance"];
+    [self doWrite];
+}
+
 - (NSColor *)previewColor
 {
     NSString *name = [_takaoDictionary objectForKey:@"HighlightColor"];

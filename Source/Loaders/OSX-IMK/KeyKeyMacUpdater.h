@@ -2,7 +2,7 @@
 #import <Cocoa/Cocoa.h>
 #import <Sparkle/Sparkle.h>
 
-// Small adapter seam for isolated tests. Production uses Sparkle's real updater.
+// Small adapter seam for isolated tests. Signed-feed builds use Sparkle.
 @protocol KeyKeyMacUpdateEngine <NSObject>
 @property(nonatomic) BOOL automaticallyChecksForUpdates;
 @property(nonatomic, readonly) BOOL canCheckForUpdates;
@@ -17,6 +17,8 @@
 
 @interface KeyKeyMacUpdater : NSObject <SPUUpdaterDelegate, SPUStandardUserDriverDelegate>
 {
+    BOOL _github;
+    NSURLSessionDataTask *_releaseTask;
     NSBundle *_host;
     id _controller;
     id<KeyKeyMacUpdateEngine> _engine;

@@ -54,7 +54,7 @@ def select_release_config(tag, version, destination):
     channel = channels.parse_version(release_version)[1]
     # Always start from the reviewed config, never a previously selected beta build.
     config = load_config(ROOT / "config.json")
-    config.update(release_version=release_version, update_channel=channel)
+    config.update(release_version=release_version, update_channel=channel, tagged_build=bool(tag))
     # Build provenance stays beta/stable, independently of the user's opt-in.
     # Keep both reviewed endpoints; every fresh client starts on stable.
     config["channel_selection"] = "user-opt-in"
@@ -67,11 +67,13 @@ def select_release_config(tag, version, destination):
 def stamp_macos(app):
     config = load_config()
     version = config.get("release_version")
+    info_path = app / "Contents/Info.plist"
+    info = plistlib.loads(info_path.read_bytes())
+    if info.get("KeyKeyGitHubRepository") and not config.get("tagged_build", bool(version)):
+        version = info.get("KeyKeyReleaseVersion")
     if not version:
         return
     base, _, _ = channels.parse_version(version)
-    info_path = app / "Contents/Info.plist"
-    info = plistlib.loads(info_path.read_bytes())
     if info.get("CFBundleShortVersionString") != base:
         raise ValueError("built macOS product does not match the requested release")
     info.update(CFBundleVersion=channels.native_version(version), KeyKeyReleaseVersion=version)
@@ -140,7 +142,7 @@ def embed_macos(app):
     for name, value in (("SUFeedURL", config["macos_feed_url"]),
                         ("KeyKeyBetaFeedURL", config.get("macos_beta_feed_url", "")),
                         ("SUPublicEDKey", config["public_ed25519_key"])):
-        if value:
+        if value and not info.get("KeyKeyGitHubRepository"):
             info[name] = value
         else:
             info.pop(name, None)

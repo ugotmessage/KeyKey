@@ -4,6 +4,7 @@
 
 
 @interface NSColor(LFColorExtensions)
++ (NSAppearance *)cvCandidateAppearance;
 + (NSColor *)highlightGradientFromColor;
 + (NSColor *)highlightGradientToColor;
 - (NSColor *)gradientToColor;

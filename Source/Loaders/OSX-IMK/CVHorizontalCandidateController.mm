@@ -130,13 +130,18 @@ static NSRect CVVisibleFrameForPoint(NSPoint point)
 	}
 
 
+    NSWindow *window = [self window];
+    window.appearance = [NSColor cvCandidateAppearance];
     NSPoint newPosition = position;
 
-	NSColor *highlightColor = [NSColor highlightGradientFromColor];
-	[_previousButton setImage:[self imagePrev:_foregroundColor]];
-	[_previousButton setAlternateImage:[self imagePrev:highlightColor]];
-	[_nextButton setImage:[self imageNext:_foregroundColor]];
-	[_nextButton setAlternateImage:[self imageNext:highlightColor]];
+    // Resolve bitmap arrows and ink in the panel's appearance, not the host's.
+    [window.effectiveAppearance performAsCurrentDrawingAppearance:^{
+        NSColor *highlightColor = [NSColor highlightGradientFromColor];
+        [_previousButton setImage:[self imagePrev:_foregroundColor]];
+        [_previousButton setAlternateImage:[self imagePrev:highlightColor]];
+        [_nextButton setImage:[self imageNext:_foregroundColor]];
+        [_nextButton setAlternateImage:[self imageNext:highlightColor]];
+    }];
 
     // update the content
     size_t fromIndex = panel->currentPage() * panel->candidatesPerPage();

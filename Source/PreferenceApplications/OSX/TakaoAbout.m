@@ -7,8 +7,8 @@ file for terms.
 #import "TakaoAbout.h"
 #import "TakaoWordCount.h"
 
-static NSString *const KKProjectURL = @"https://github.com/polobread/KeyKey";
-static NSString *const KKLatestReleaseURL = @"https://github.com/polobread/KeyKey/releases/latest";
+static NSString *const KKProjectURL = @"https://github.com/ugotmessage/KeyKey";
+static NSString *const KKLatestReleaseURL = @"https://github.com/ugotmessage/KeyKey/releases";
 
 @interface KKAboutDocumentView : NSView
 @end

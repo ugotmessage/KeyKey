@@ -7,6 +7,13 @@
 
 @implementation NSColor(LFColorExtensions)
 
++ (NSAppearance *)cvCandidateAppearance
+{
+    PVPlistValue *dict = [OpenVanillaLoader sharedLoader]->configRootDictionary();
+    PVPlistValue *mode = dict ? dict->valueForKey("CandidateAppearance") : nullptr;
+    return mode ? CVCandidateAppearance([NSString stringWithUTF8String:mode->stringValue().c_str()]) : nil;
+}
+
 + (NSColor *)highlightGradientFromColor
 {
 	PVPlistValue* dict = [OpenVanillaLoader sharedLoader]->configRootDictionary();

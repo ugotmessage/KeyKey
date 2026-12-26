@@ -32,6 +32,11 @@ file for terms.
 	[_serviceQueue cancelAllOperations]; [_serviceQueue release];
 	[super dealloc];
 }
+- (void)openReleases:(id)sender
+{
+    [[NSWorkspace sharedWorkspace] openURL:[NSURL URLWithString:@"https://github.com/ugotmessage/KeyKey/releases"]];
+}
+
 - (void)_getVersionInfo
 {
 	[self requestStatusWithAction:nil beta:NO];
@@ -123,12 +128,15 @@ file for terms.
 	[_statusTextField setFont:[NSFont systemFontOfSize:[NSFont smallSystemFontSize]]];
 	[[_statusTextField cell] setWraps:YES];
 	[view addSubview:_statusTextField];
-	_betaButton = [[[NSButton alloc] initWithFrame:NSMakeRect(24, 70, frame.size.width - 48, 22)] autorelease];
+	_betaButton = [[[NSButton alloc] initWithFrame:NSMakeRect(24, 70, frame.size.width - 200, 22)] autorelease];
 	[_betaButton setButtonType:NSButtonTypeSwitch];
 	[_betaButton setTitle:@"接收 beta 測試版更新（預設關閉）"];
 	[_betaButton setTarget:self]; [_betaButton setAction:@selector(betaUpdatesChanged:)];
 	[_betaButton setState:NSControlStateValueOff];
 	[view addSubview:_betaButton];
+    NSButton *releases = [NSButton buttonWithTitle:@"GitHub Releases ↗" target:self action:@selector(openReleases:)];
+    releases.frame = NSMakeRect(frame.size.width - 174, 66, 150, 28);
+    [view addSubview:releases];
 	[self _getVersionInfo];
 	_statusTimer = [[NSTimer scheduledTimerWithTimeInterval:1 target:self selector:@selector(_getVersionInfo) userInfo:nil repeats:YES] retain];
 	[[NSNotificationCenter defaultCenter] addObserver:self selector:@selector(stopStatusTimer:)
@@ -154,7 +162,7 @@ file for terms.
 {
 	if (_statusStopped || _statusRequestPending || ![_checkButton isEnabled]) return;
 	[_checkButton setEnabled:NO]; [_betaButton setEnabled:NO];
-	[_statusTextField setStringValue:@"正在檢查簽章更新…"];
+	[_statusTextField setStringValue:@"正在檢查 GitHub Releases…"];
 	[self requestStatusWithAction:@"check" beta:NO];
 }
 

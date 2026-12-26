@@ -18,6 +18,24 @@ file for terms.
 - (NSColor *)previewColor;
 @end
 
+@interface ThemeButton : NSButton
+@property(nonatomic, assign) TakaoGlobal *settings;
+@end
+
+@implementation ThemeButton
+- (void)refresh:(NSNotification *)note { [self setNeedsDisplay:YES]; }
+- (void)drawRect:(NSRect)rect
+{
+    NSColor *accent = [_settings previewColor];
+    [accent setFill];
+    [[NSBezierPath bezierPathWithRoundedRect:self.bounds xRadius:6 yRadius:6] fill];
+    NSDictionary *attributes = @{NSForegroundColorAttributeName:CVSelectionInk(accent),
+        NSFontAttributeName:[NSFont systemFontOfSize:13 weight:NSFontWeightSemibold]};
+    [self.title drawAtPoint:NSMakePoint(7, floor((NSHeight(self.bounds) -
+        [self.title sizeWithAttributes:attributes].height) / 2)) withAttributes:attributes];
+}
+@end
+
 @interface CandidatePreview : NSView
 @property(nonatomic, assign) TakaoGlobal *settings;
 @end
@@ -118,7 +136,8 @@ file for terms.
 	[_keyboardLayoutContentView addSubview:_keyboardLayoutView];	
 #endif
 	
-	[window setLevel:NSFloatingWindowLevel];
+	[window setAppearance:CVCandidateAppearance([_takaoGlobalController candidateAppearanceMode])];
+    [window setLevel:NSFloatingWindowLevel];
 	[window setToolbar:toolbar];
 	[window setToolbarStyle:NSWindowToolbarStylePreference];
     [toolbar setVisible:NO];
@@ -144,6 +163,14 @@ file for terms.
     }
 }
 
+- (void)selectAppearance:(NSPopUpButton *)sender
+{
+    NSString *mode = sender.selectedItem.representedObject;
+    [_takaoGlobalController setCandidateAppearanceMode:mode];
+    [window setAppearance:CVCandidateAppearance(mode)];
+    [[window contentView] setNeedsDisplay:YES];
+}
+
 - (void)addSidebar:(NSView *)container height:(CGFloat)height general:(BOOL)general
 {
     NSVisualEffectView *rail = [[[NSVisualEffectView alloc] initWithFrame:NSMakeRect(0, 0, 152, height)] autorelease];
@@ -153,30 +180,52 @@ file for terms.
     NSToolbar *toolbar = [window toolbar];
     CGFloat y = height - 46;
     for (NSToolbarItem *item in toolbar.items) {
-        NSButton *button = [NSButton buttonWithTitle:item.label target:self action:@selector(selectSection:)];
-        button.frame = NSMakeRect(9, y, 134, 31);
+        BOOL active = [item.itemIdentifier isEqual:toolbar.selectedItemIdentifier];
+        NSButton *button = [[[(active ? ThemeButton.class : NSButton.class) alloc]
+            initWithFrame:NSMakeRect(9, y, 134, 31)] autorelease];
+        button.title = [@"  " stringByAppendingString:item.label];
+        button.target = self;
+        button.action = @selector(selectSection:);
         button.identifier = item.itemIdentifier;
         button.bordered = NO;
         button.alignment = NSTextAlignmentLeft;
-        BOOL active = [item.itemIdentifier isEqual:toolbar.selectedItemIdentifier];
         if (active) {
-            NSBox *pill = [[[NSBox alloc] initWithFrame:button.frame] autorelease];
-            pill.boxType = NSBoxCustom;
-            pill.borderWidth = 0;
-            pill.cornerRadius = 6;
-            pill.fillColor = [NSColor colorWithName:nil dynamicProvider:^NSColor *(NSAppearance *appearance) {
-                return CVAccent(@"Teal");
-            }];
-            [rail addSubview:pill];
+            [(ThemeButton *)button setSettings:_takaoGlobalController];
+            [[NSNotificationCenter defaultCenter] addObserver:button selector:@selector(refresh:)
+                name:@"CandidateScaleChanged" object:_takaoGlobalController];
         }
-        button.attributedTitle = [[[NSAttributedString alloc] initWithString:
-            [@"  " stringByAppendingString:item.label] attributes:@{
-                NSForegroundColorAttributeName:active ? [NSColor colorWithName:nil dynamicProvider:^NSColor *(NSAppearance *a) { return CVDarkAppearance(a) ? NSColor.blackColor : NSColor.whiteColor; }] : NSColor.labelColor,
-                NSFontAttributeName:[NSFont systemFontOfSize:13 weight:active ? NSFontWeightSemibold : NSFontWeightRegular]}] autorelease];
         [rail addSubview:button];
         y -= 35;
     }
     if (!general) return;
+    NSPopUpButton *appearance = [[[NSPopUpButton alloc] initWithFrame:NSMakeRect(9, 165, 134, 26)
+        pullsDown:NO] autorelease];
+    NSString *locale = NSBundle.mainBundle.preferredLocalizations.firstObject;
+    NSArray *labels = @[@"Follow System", @"Light", @"Dark"];
+    NSString *title = @"Appearance";
+    if ([locale hasPrefix:@"zh"]) {
+        BOOL simplified = [locale containsString:@"CN"] || [locale containsString:@"Hans"];
+        labels = simplified ? @[@"跟随系统", @"浅色", @"深色"] : @[@"跟隨系統", @"淺色", @"深色"];
+        title = simplified ? @"外观模式" : @"外觀模式";
+    }
+    NSTextField *label = [NSTextField labelWithString:title];
+    label.frame = NSMakeRect(14, 193, 124, 17);
+    label.font = [NSFont systemFontOfSize:12 weight:NSFontWeightMedium];
+    [rail addSubview:label];
+    appearance.identifier = @"CandidateAppearance";
+    appearance.accessibilityLabel = title;
+    [appearance addItemsWithTitles:labels];
+    NSString *mode = [_takaoGlobalController candidateAppearanceMode];
+    NSArray *modes = @[@"system", @"light", @"dark"];
+    for (NSUInteger i = 0; i < modes.count; ++i) {
+        NSString *value = modes[i];
+        NSMenuItem *item = [appearance itemAtIndex:i];
+        item.representedObject = value;
+        if ([value isEqual:mode]) [appearance selectItem:item];
+    }
+    appearance.target = self;
+    appearance.action = @selector(selectAppearance:);
+    [rail addSubview:appearance];
     CandidatePreview *preview = [[[CandidatePreview alloc] initWithFrame:NSMakeRect(13, 14, 126, 144)] autorelease];
     preview.settings = _takaoGlobalController;
     [[NSNotificationCenter defaultCenter] addObserver:preview selector:@selector(refresh:) name:@"CandidateScaleChanged" object:_takaoGlobalController];

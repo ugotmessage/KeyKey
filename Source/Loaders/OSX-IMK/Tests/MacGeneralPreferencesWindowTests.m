@@ -99,7 +99,7 @@ int main(int argc, char **argv) {
         NSString *caseName = [NSString stringWithUTF8String:argv[3]];
         serviceThrows = strcmp(argv[4], "throw") == 0;
         if (serviceThrows)
-            Require([@{@"CandidateWindowScalePercent": @"350"} writeToFile:profilePath atomically:YES],
+            Require([@{@"CandidateWindowScalePercent": @"350", @"CandidateAppearance": @"dark"} writeToFile:profilePath atomically:YES],
                 @"seed the legacy 350% preference");
         [NSApplication sharedApplication];
         [NSApp setActivationPolicy:NSApplicationActivationPolicyProhibited];
@@ -118,9 +118,41 @@ int main(int argc, char **argv) {
         Require(preference != nil && global != nil, @"find production preference/global controllers");
         if (!preference || !global) return 1;
         NSWindow *window = [preference valueForKey:@"window"];
+        NSPopUpButton *appearance = nil;
+        for (NSView *section in window.contentView.subviews) {
+            for (NSView *child in section.subviews) {
+                if ([child.identifier isEqual:@"CandidateAppearance"])
+                    appearance = (NSPopUpButton *)child;
+            }
+        }
+        Require(appearance.numberOfItems == 3, @"appearance popup in general sidebar");
+        Require([appearance.selectedItem.representedObject isEqual:(serviceThrows ? @"dark" : @"system")],
+            @"load saved appearance or inherit system by default");
+        Require(serviceThrows ? [window.appearance.name isEqual:NSAppearanceNameDarkAqua] : !window.appearance,
+            @"apply appearance when opening preferences");
+        if (!appearance) return 1;
+        for (NSString *mode in @[@"dark", @"light", @"system"]) {
+            [appearance selectItemAtIndex:[appearance indexOfItemWithRepresentedObject:mode]];
+            Require([NSApp sendAction:appearance.action to:appearance.target from:appearance], @"apply appearance");
+            NSDictionary *saved = [NSDictionary dictionaryWithContentsOfFile:profilePath];
+            Require([saved[@"CandidateAppearance"] isEqual:mode], @"persist appearance");
+            NSString *expected = [mode isEqual:@"dark"] ? NSAppearanceNameDarkAqua : NSAppearanceNameAqua;
+            Require([mode isEqual:@"system"] ? !window.appearance : [window.appearance.name isEqual:expected],
+                @"manual appearance or restored inheritance");
+            [window display];
+            Snapshot(window, output, [caseName stringByAppendingFormat:@"-%@", mode]);
+        }
         [window setAppearance:[NSAppearance appearanceNamed:NSAppearanceNameAqua]];
         NSView *pane = [preference valueForKey:@"_generalView"];
         NSPopUpButton *reference = [global valueForKey:@"_highlightColorPopUpButton"];
+        NSArray *themes = @[@"Teal", @"Indigo", @"Amber", @"Graphite"];
+        for (NSUInteger i = 0; i < themes.count; i++) {
+            [reference selectItemAtIndex:i];
+            Require([NSApp sendAction:reference.action to:reference.target from:reference], @"theme action");
+            NSDictionary *saved = [NSDictionary dictionaryWithContentsOfFile:profilePath];
+            Require([saved[@"HighlightColor"] isEqual:themes[i]], @"theme persistence");
+            Snapshot(window, output, [caseName stringByAppendingFormat:@"-%@", themes[i]]);
+        }
         NSPopUpButton *startup = [global valueForKey:@"_defaultInputModePopUpButton"];
         Require(startup != nil, @"startup input mode control instantiated");
         NSPopUpButton *scale = [global valueForKey:@"_candidateWindowScalePopUpButton"];
