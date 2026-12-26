@@ -44,7 +44,20 @@ fn context_benchmark() {
         Connection::open_with_flags(model(), rusqlite::OpenFlags::SQLITE_OPEN_READ_ONLY).unwrap();
     let p = Profile::new();
     let mut cases = Vec::new();
-    for line in include_str!("cases.txt").lines() {
+    let holdout = std::env::var_os("KEYKEY_HOLDOUT").is_some();
+    let train = include_str!("cases.txt")
+        .lines()
+        .filter(|line| line.starts_with("train "));
+    let evaluation = if holdout {
+        include_str!("holdout.txt")
+    } else {
+        include_str!("cases.txt")
+    };
+    for line in train.chain(
+        evaluation
+            .lines()
+            .filter(|line| !line.starts_with("train ")),
+    ) {
         let f: Vec<_> = line.split_whitespace().collect();
         let input = f[1..].iter().map(|w| keys(&db, w)).collect::<String>();
         let at = f[1].chars().count();
@@ -93,4 +106,51 @@ fn context_benchmark() {
         times[times.len() / 2],
         times[times.len() * 95 / 100]
     );
+}
+
+#[test]
+fn contextual_phrases_switch_after_restart_and_manual_selection_still_wins() {
+    let db =
+        Connection::open_with_flags(model(), rusqlite::OpenFlags::SQLITE_OPEN_READ_ONLY).unwrap();
+    let p = Profile::new();
+    let input = |left: &str, target: &str, right: &str| {
+        keys(&db, left) + &keys(&db, target) + &keys(&db, right)
+    };
+    assert_eq!(keys(&db, "程式"), keys(&db, "城市"));
+    for (left, target, right) in [("電腦", "程式", "更新"), ("海邊", "城市", "發展")] {
+        let mut s = session(&p);
+        type_keys(&mut s, &input(left, target, right));
+        open(&mut s, 2);
+        select_text(&mut s, target);
+        key(&mut s, Key::Return);
+    }
+    assert!(session(&p).user_data().unwrap().overrides.is_empty());
+    for (left, target, right) in [
+        ("電腦", "程式", "錯誤"),
+        ("海邊", "城市", "觀光"),
+        ("設計", "程式", "更新"),
+    ] {
+        let mut s = session(&p);
+        assert!(type_keys(&mut s, &input(left, target, right))
+            .composition
+            .contains(target));
+        assert_eq!(open(&mut s, 2).candidates[0], target);
+    }
+    let mut s = session(&p);
+    type_keys(&mut s, &input("電腦", "程式", "錯誤"));
+    open(&mut s, 2);
+    assert!(select_text(&mut s, "城市").composition.contains("城市"));
+}
+
+#[test]
+fn domain_backoff_works_without_personal_history() {
+    let db =
+        Connection::open_with_flags(model(), rusqlite::OpenFlags::SQLITE_OPEN_READ_ONLY).unwrap();
+    let p = Profile::new();
+    let mut s = session(&p);
+    assert_eq!(keys(&db, "製程"), keys(&db, "製成"));
+    let input = keys(&db, "半導體") + &keys(&db, "製程");
+    assert_eq!(type_keys(&mut s, &input).composition, "半導體製程");
+    assert_eq!(open(&mut s, 3).candidates[0], "製程");
+    assert_eq!(select_text(&mut s, "製成").composition, "半導體製成");
 }
