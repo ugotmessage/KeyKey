@@ -177,9 +177,9 @@ public partial class MainWindow : Window
     }
 
     private void ProjectHomepage_Click(object sender, RoutedEventArgs e)
-        => OpenAboutLink("https://github.com/polobread/KeyKey");
+        => OpenAboutLink("https://github.com/ugotmessage/KeyKey");
     private void LatestRelease_Click(object sender, RoutedEventArgs e)
-        => OpenAboutLink("https://github.com/polobread/KeyKey/releases/latest");
+        => OpenAboutLink("https://github.com/ugotmessage/KeyKey/releases");
     private void OpenAboutLink(string url)
     {
         try

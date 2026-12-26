@@ -16,7 +16,7 @@
 
 ## 1. 下載 macOS 安裝包
 
-打開[好好打注音最新正式發布頁](https://github.com/polobread/KeyKey/releases/latest)。在 **Assets** 下載檔名包含 `macos-arm64`、結尾為 `.pkg.zip` 的安裝包，以及同名的 `.sha256` 校驗檔。請核對檔名中的版本和架構。
+打開[好好打注音最新正式發布頁](https://github.com/ugotmessage/KeyKey/releases)。在 **Assets** 下載檔名包含 `macos-arm64`、結尾為 `.pkg.zip` 的安裝包，以及同名的 `.sha256` 校驗檔。請核對檔名中的版本和架構。
 
 ### 也可使用台灣 AWS CDN 下載
 

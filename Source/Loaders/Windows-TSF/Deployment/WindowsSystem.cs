@@ -275,12 +275,12 @@ public sealed class WindowsSystem : IDeploymentSystem
         foreach (var pair in new Dictionary<string, string>
         {
             ["DisplayName"] = "chichi77 KeyKey", ["DisplayVersion"] = instance.Version,
-            ["Publisher"] = "polobread", ["InstallLocation"] = root,
+            ["Publisher"] = "ugotmessage", ["InstallLocation"] = root,
             ["VersionLocation"] = instance.Directory, ["PayloadFingerprint"] = instance.Fingerprint,
             ["InstallationId"] = instance.Id, ["UninstallString"] = command,
             ["QuietUninstallString"] = command + " --quiet",
             ["DisplayIcon"] = $"\"{Path.Combine(instance.Directory, "KeyKeySettings.exe")}\",0",
-            ["URLInfoAbout"] = "https://github.com/polobread/KeyKey"
+            ["URLInfoAbout"] = "https://github.com/ugotmessage/KeyKey"
         }) key.SetValue(pair.Key, pair.Value, RegistryValueKind.String);
         key.SetValue("NoModify", 1, RegistryValueKind.DWord);
         key.SetValue("NoRepair", 1, RegistryValueKind.DWord);

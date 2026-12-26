@@ -21,7 +21,7 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "update"))
 import channels
 
-REPOSITORY = "polobread/KeyKey"
+REPOSITORY = "ugotmessage/KeyKey"
 WORKFLOW = ".github/workflows/package-windows.yml"
 FRONTEND = ROOT / "Source/Loaders/Windows-TSF"
 RUNTIME_FILES = ("KeyKeyTsf.dll", "KeyKeySettings.exe", "KeyKeySettingsBackend.dll",

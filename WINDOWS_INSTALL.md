@@ -22,7 +22,7 @@
 | **32 位元 x86 Windows** | 下載 x86 ZIP，完整解壓縮後執行 `Install.cmd`。 |
 | **ARM64 Windows** | 目前沒有本指南涵蓋的安裝包。 |
 
-打開 [最新正式版下載頁](https://github.com/polobread/KeyKey/releases/latest)，往下找到 **Assets**，選擇名稱包含自己架構的檔案。檔名多了 `.sha256` 的是校驗檔，請與安裝包一起下載。
+打開 [最新正式版下載頁](https://github.com/ugotmessage/KeyKey/releases)，往下找到 **Assets**，選擇名稱包含自己架構的檔案。檔名多了 `.sha256` 的是校驗檔，請與安裝包一起下載。
 
 ![正式發布頁的 Assets，列出 Windows x64 安裝程式、x64／x86 ZIP 與各自的 SHA-256 檔](docs/images/keykey-windows-v137-win01-release-assets-win11.png)
 

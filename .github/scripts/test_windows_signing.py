@@ -247,7 +247,7 @@ class WindowsSigningTests(unittest.TestCase):
             if args == ("git", "rev-parse", "HEAD"):
                 return "a" * 40
             if args[:3] == ("git", "remote", "get-url"):
-                return "https://github.com/polobread/KeyKey.git"
+                return "https://github.com/ugotmessage/KeyKey.git"
             return ""
         with patch.object(signing, "run", side_effect=commands):
             self.assertEqual(signing.context(self.tag), self.base_identity)

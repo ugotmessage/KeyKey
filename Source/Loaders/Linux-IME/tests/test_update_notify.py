@@ -129,6 +129,21 @@ class ReleaseTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 updates.SameHostRedirect().redirect_request(request, None, 302, "", {}, url)
 
+    def test_github_beta_requires_package_and_opt_in(self):
+        import json
+        row = dict(tag_name="v2.0.0-beta1", draft=False, prerelease=True, assets=[])
+        def get(url):
+            self.assertEqual(url, updates.API)
+            return json.dumps([row]).encode()
+        def check(beta):
+            return updates.latest_release("1.5.7", "Linux", "amd64", beta, get)
+        self.assertIsNone(check(True))
+        row["assets"].append({"name": "fcitx5-chichi77-keykey_2.0.0-1+ubuntu24.04_amd64.deb"})
+        self.assertIsNone(check(False))
+        self.assertEqual(check(True)["version"], "2.0.0-beta1")
+        row["draft"] = True
+        self.assertIsNone(check(True))
+
     def test_total_deadline_covers_both_feeds(self):
         calls, clock = [], [0]
         def get(url):

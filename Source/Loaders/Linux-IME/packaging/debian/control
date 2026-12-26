@@ -16,7 +16,7 @@ Build-Depends:
  pkg-config,
  python3,
 Standards-Version: 4.6.2
-Homepage: https://github.com/polobread/KeyKey
+Homepage: https://github.com/ugotmessage/KeyKey
 Rules-Requires-Root: no
 
 Package: chichi77-keykey-data

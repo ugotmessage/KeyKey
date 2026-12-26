@@ -32,9 +32,9 @@ def create_panel(version):
     box.pack_start(Gtk.Label(label=f"版本 {version}", selectable=True), False, False, 0)
     links = Gtk.Box(spacing=16, halign=Gtk.Align.CENTER)
     links.add(Gtk.LinkButton.new_with_label(
-        "https://github.com/polobread/KeyKey", "GitHub 專案首頁"))
+        "https://github.com/ugotmessage/KeyKey", "GitHub 專案首頁"))
     links.add(Gtk.LinkButton.new_with_label(
-        "https://github.com/polobread/KeyKey/releases/latest", "最新正式版本"))
+        "https://github.com/ugotmessage/KeyKey/releases", "最新正式版本"))
     box.pack_start(links, False, False, 0)
     heading = Gtk.Label(xalign=0)
     heading.set_markup("<b>開發初衷</b>")

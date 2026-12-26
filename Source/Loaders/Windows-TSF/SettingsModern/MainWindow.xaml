@@ -266,9 +266,9 @@
             </StackPanel>
             <WrapPanel Margin="0,0,0,22">
               <Button Content="GitHub 專案首頁" Click="ProjectHomepage_Click"
-                      ToolTip="https://github.com/polobread/KeyKey" />
+                      ToolTip="https://github.com/ugotmessage/KeyKey" />
               <Button Content="最新正式版本" Click="LatestRelease_Click"
-                      ToolTip="https://github.com/polobread/KeyKey/releases/latest" />
+                      ToolTip="https://github.com/ugotmessage/KeyKey/releases" />
             </WrapPanel>
             <GroupBox Header="開發初衷">
               <TextBlock x:Name="AboutMotivation" FontSize="15" LineHeight="26" />

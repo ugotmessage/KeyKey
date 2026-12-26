@@ -11,11 +11,11 @@ import xml.etree.ElementTree as ET
 from urllib.parse import urlsplit
 from urllib.request import build_opener, HTTPRedirectHandler, Request
 
-FEEDS = {channel: f"https://download.aws.polobread.com/keykey/update/{channel}/unix-fcitx5.xml"
-         for channel in ("stable", "beta")}
+API = "https://api.github.com/repos/ugotmessage/KeyKey/releases?per_page=100"
+FEEDS = {"stable": API, "beta": "https://raw.githubusercontent.com/ugotmessage/KeyKey/master/update/beta/unix-fcitx5.xml"}
 SPARKLE = "http://www.andymatuschak.org/xml-namespaces/sparkle"
 UNIX = "urn:chichi77:keykey:update:1"
-RELEASES = "https://github.com/polobread/KeyKey/releases"
+RELEASES = "https://github.com/ugotmessage/KeyKey/releases"
 INTERVAL = 7 * 24 * 60 * 60
 CHECK_TIMEOUT = 10
 LIMIT = 1024 * 1024
@@ -41,7 +41,7 @@ class SameHostRedirect(HTTPRedirectHandler):
 def fetch(url, timeout=CHECK_TIMEOUT):
     deadline = time.monotonic() + timeout
     request = Request(url, headers={"User-Agent": "KeyKey-update-notification",
-                                    "Accept": "application/rss+xml, application/xml;q=0.9"})
+                                    "Accept": "application/json" if url == API else "application/xml"})
     with build_opener(SameHostRedirect()).open(request, timeout=timeout) as response:
         data = bytearray()
         # read1 returns after a single network read. A peer sending a trickle
@@ -98,13 +98,29 @@ def parse_feed(data, channel):
     return entries
 
 
+def github_entries(data, include_beta):
+    releases = json.loads(data)
+    if not isinstance(releases, list):
+        raise ValueError("Invalid release response")
+    for release in releases:
+        if not isinstance(release, dict) or release.get("draft") is not False:
+            continue
+        tag = release.get("tag_name")
+        if not isinstance(tag, str) or not tag.startswith("v") or not re.fullmatch(VERSION, tag[1:]):
+            continue
+        beta = "-beta" in tag
+        if (beta and not include_beta) or release.get("prerelease") is not beta:
+            continue
+        names = {a.get("name") for a in release.get("assets", []) if isinstance(a, dict)}
+        if any(isinstance(name, str) and name.startswith("fcitx5-chichi77-keykey_")
+               and name.endswith("_amd64.deb") for name in names):
+            yield {"version": tag[1:], "url": RELEASES + "/tag/" + tag,
+                   "linux_architectures": ["amd64"]}
+
+
 def latest_release(current, system, machine, include_beta=False, get=fetch,
                    timeout=CHECK_TIMEOUT, cancelled=None):
-    """Read reviewed CDN notifications; FreeBSD availability is an upstream notice.
-
-    Publishing validates the Unix product version and Linux packages before the
-    feed PR. Clients never query GitHub APIs, tag sources or package repositories.
-    """
+    """Read GitHub release metadata or a supplied legacy XML feed."""
     current_key = version_key(current)
     if system not in ("Linux", "FreeBSD"):
         raise ValueError("Unsupported notification platform")
@@ -119,9 +135,13 @@ def latest_release(current, system, machine, include_beta=False, get=fetch,
             raise TimeoutError("Update check timed out")
         return data
 
-    entries = []
-    for channel in (("stable", "beta") if include_beta else ("stable",)):
-        entries.extend(parse_feed(download(FEEDS[channel]), channel))
+    data = download(API)
+    if data.lstrip().startswith(b"<"):
+        entries = parse_feed(data, "stable")
+        if include_beta:
+            entries.extend(parse_feed(download(FEEDS["beta"]), "beta"))
+    else:
+        entries = github_entries(data, include_beta)
     arch = {"x86_64": "amd64", "amd64": "amd64",
             "aarch64": "arm64", "arm64": "arm64"}.get(machine)
     for entry in sorted(entries, key=lambda entry: version_key(entry["version"]), reverse=True):

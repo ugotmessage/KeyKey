@@ -141,6 +141,9 @@ jobs:
         working-directory: Source/Loaders/Linux-IME
         run: |
           ci/build-debian-packages.sh ubuntu-24.04 upgrade-fixture
+          if [[ "$GITHUB_REF" == refs/heads/release/haohao-desktop-beta1 ]]; then
+            export KEYKEY_UPDATE_VERSION=2.0.0-beta1
+          fi
           ci/build-debian-packages.sh ubuntu-24.04 release-candidate
 
       - name: Test package install, upgrade, removal, reinstall, and X11 typing
