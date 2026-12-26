@@ -1708,16 +1708,17 @@ mod tests {
             .unwrap();
         assert_eq!(state.candidates()[0].text, "事");
         state.select(0, &options).unwrap();
+        // Reconfirming the promoted first candidate retains the preference.
         assert_eq!(
             state.drain_user_changes(),
             [UserChange::SetOverride {
                 qstring: "0_".into(),
-                current: None
+                current: Some("事".into())
             }]
         );
         press(&mut state, &db, Key::Return, &options);
         type_keys(&mut state, &db, "g4", &options);
-        assert_eq!(state.composition(), "是");
+        assert_eq!(state.composition(), "事");
         assert!(state.drain_user_changes().is_empty());
     }
     #[test]

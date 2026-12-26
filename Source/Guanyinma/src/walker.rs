@@ -747,7 +747,10 @@ impl SmartGraph {
         while right < self.len().min(end + 2) && !is_special_query(&self.readings[right]) {
             right += 1;
         }
-        (self.readings[left..start].concat(), self.readings[end..right].concat())
+        (
+            self.readings[left..start].concat(),
+            self.readings[end..right].concat(),
+        )
     }
 
     fn context_vote(&self, node: &Node) -> Option<String> {
@@ -773,12 +776,13 @@ impl SmartGraph {
                 votes.clear();
                 best = strength;
             }
-            *votes.entry(row.current.as_str()).or_insert(0u32) += row.probability.clamp(0., 1000.) as u32;
+            *votes.entry(row.current.as_str()).or_insert(0u32) +=
+                row.probability.clamp(0., 1000.) as u32;
         }
         let total: u32 = votes.values().sum();
-        votes.into_iter().find_map(|(value, count)| {
-            (count * 2 > total).then(|| value.to_owned())
-        })
+        votes
+            .into_iter()
+            .find_map(|(value, count)| (count * 2 > total).then(|| value.to_owned()))
     }
 
     fn right_choices(&self, path: &GraphPath) -> HashMap<usize, String> {
@@ -1031,7 +1035,10 @@ impl SmartGraph {
                 // Store a count only in this namespace, never in model rows.
                 let previous = format!("{left}!{right}");
                 let qstring = format!("!ctx2!{}!{previous}!{}", candidate.query, candidate.text);
-                let count = self.user.bigrams.iter()
+                let count = self
+                    .user
+                    .bigrams
+                    .iter()
                     .find(|row| row.qstring == qstring)
                     .map_or(0., |row| row.probability);
                 self.remember_bigram(Bigram {
@@ -1817,14 +1824,18 @@ mod tests {
         let db = fixture.open();
         let mut graph = SmartGraph::new();
         let mut data = UserSnapshot::default();
-        for (suffix, choice) in [("e", "市長"), ("e", "市長"), ("e", "市場"), ("d", "市場")] {
+        for (suffix, choice) in [("e", "市長"), ("e", "市長"), ("e", "市場"), ("d", "市場")]
+        {
             graph.clear();
             graph.set_user_data(&db, &data, learned_options()).unwrap();
             for q in ["a", "b", "c", suffix] {
                 insert(&mut graph, &db, q);
             }
-            let candidate = graph.candidates_at(1, false).into_iter()
-                .find(|c| c.text == choice).unwrap();
+            let candidate = graph
+                .candidates_at(1, false)
+                .into_iter()
+                .find(|c| c.text == choice)
+                .unwrap();
             assert!(graph.select(&candidate));
             assert!(graph.text().contains(choice));
             data.bigrams = graph.user.bigrams.clone();
@@ -1874,7 +1885,7 @@ mod tests {
         assert!(graph.drain_user_changes().is_empty());
     }
     #[test]
-    fn explicit_learning_reuses_and_removes_the_current_first_candidate_not_the_formal_first() {
+    fn explicit_learning_reuses_and_retains_the_current_first_candidate_not_the_formal_first() {
         let fixture = TestModel::new(&[("a", "甲", -1., 0.), ("a", "假", -3., 0.)], &[], &[]);
         let db = fixture.open();
         let mut graph = SmartGraph::new();
@@ -1904,16 +1915,18 @@ mod tests {
         let first = graph.candidates_at(0, false)[0].clone();
         assert_eq!(first.text, "假");
         assert!(graph.select(&first));
+        // Reconfirming a learned first candidate retains the preference;
+        // it does not erase it back to the formal model order.
         assert_eq!(
             graph.drain_user_changes(),
             [UserChange::SetOverride {
                 qstring: "a".into(),
-                current: None
+                current: Some("假".into())
             }]
         );
         graph.clear();
         insert(&mut graph, &db, "a");
-        assert_eq!(graph.text(), "甲");
+        assert_eq!(graph.text(), "假");
 
         // Selecting the original formal first while a learned value is first
         // stores that text; it is not treated as removing the preference.

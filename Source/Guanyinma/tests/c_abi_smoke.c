@@ -943,12 +943,12 @@ static void check_learning_sessions(const char *model, const char *user_path) {
     REQUIRE(strstr(json, "\"candidates\":[\"事\",\"是\",") != NULL);
     free(json);
     close_result(&result);
-    /* Choosing the CURRENT first item removes the cached preference. */
+    /* Reconfirming the CURRENT first item retains the cached preference. */
     result = session_apply(session, "{\"type\":\"select\",\"index\":0}");
     close_result(&result);
     result = user_data(session);
     json = result_json(result);
-    REQUIRE(strstr(json, "\"overrides\":[]") != NULL);
+    REQUIRE(strstr(json, "\"overrides\":[{\"qstring\":\"0_\",\"current\":\"事\"}]") != NULL);
     free(json);
     close_result(&result);
     result = session_apply(session, "{\"type\":\"reset\"}");
