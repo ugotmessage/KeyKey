@@ -7,7 +7,7 @@
 require "stringio"
 require File.join(File.dirname(__FILE__), "uuid")
   
-PRODUCT_NAME = "琦琦輸入法"
+PRODUCT_NAME = "好好打注音"
 
 def replace_vcproj_version(filename, version)
   version_parts = version.split(/\./)
@@ -185,7 +185,7 @@ def replace_extra_module_wxs(filename, version)
     
     if line =~ /<Product/
       line.gsub!(/Id=".+?"/, "Id=\"#{product_id}\"")
-      line.gsub!(/Name=".+?"/, "Name=\"琦琦輸入法外掛安裝包 #{version_parts[0]}.#{version_parts[1]} 正式版 (build #{version_parts[2]})\"")
+      line.gsub!(/Name=".+?"/, "Name=\"好好打注音外掛安裝包 #{version_parts[0]}.#{version_parts[1]} 正式版 (build #{version_parts[2]})\"")
       line.gsub!(/Version=".+?"/, "Version=\"#{version}\"")
     elsif line =~ /<Package/
       line.gsub!(/Id=".+?"/, "Id=\"#{package_id}\"")

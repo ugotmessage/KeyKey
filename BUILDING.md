@@ -1,6 +1,6 @@
 # 建置、安裝與打包 / Building, installation, and packaging
 
-本文件集中說明琦琦輸入法各平台的建置流程。
+本文件集中說明好好打注音各平台的建置流程。
 
 Guanyinma 共用 Rust 核心位於 `Source/Guanyinma`，目前提供唯讀 DB、C ABI 與四種輸入法的共用 session，包括好打注音組句與 FE 可設定的 10～20 音節邊界。
 其獨立建置／單元及 C consumer 驗證見 [Guanyinma README](Source/Guanyinma/README.md)，
@@ -132,7 +132,7 @@ Ubuntu 24.04 的套件建置另產生獨立 GPL-2.0
 `gnome-shell-extension-keykey-kimpanel` `.deb`，只支援 GNOME Shell 46，供
 GNOME Wayland 候選面板使用。安裝、啟用、停用和同 UUID 的 user-local
 extension 處理方式見 [面板說明](Source/Loaders/Linux-IME/gnome-panel/README.md)。
-`fcitx5-chichi77-keykey` 另安裝「文字編輯器（琦琦注音）」啟動器與
+`fcitx5-chichi77-keykey` 另安裝「文字編輯器（好好打注音）」啟動器與
 `keykey-fcitx-app`；這兩者只為個別啟動的 GTK App 選用直接 Fcitx 輸入路徑。
 
 ## macOS
@@ -247,7 +247,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\Register-Tip.ps1 `
 ```
 
 註冊後，使用者自行到繁體中文（台灣、香港或澳門）的「語言選項 → 新增鍵盤」
-加入琦琦，再用 `Win+Space` 選用；註冊腳本不變更語言清單或預設輸入法。
+加入好好打注音，再用 `Win+Space` 選用；註冊腳本不變更語言清單或預設輸入法。
 詳細 Win10／Win11 步驟見 [Windows 安裝指南](WINDOWS_INSTALL.md)。解除註冊：
 
 ```powershell
@@ -338,7 +338,7 @@ cd Source\Loaders\Android-IME
 產生關聯詞 `.kki` 索引，並把預先產生的共用 `KeyKey.db` 加入 APK，供 Rust 四種輸入法
 唯讀使用；關聯詞索引在背景載入。平台建置不重建模型。
 Debug APK 位於
-`app/build/outputs/apk/debug/app-debug.apk`。安裝後開啟「琦琦輸入法」，依畫面按鈕
+`app/build/outputs/apk/debug/app-debug.apk`。安裝後開啟「好好打注音」，依畫面按鈕
 啟用並選擇輸入法。Android frontend 的配置與操作方式見
 [Source/Loaders/Android-IME/README.md](Source/Loaders/Android-IME/README.md)。
 

@@ -1173,7 +1173,7 @@ final class HardwareKeyboardEditorViewController: UIViewController {
         updateCursorIndicatorFrame()
 
         guard let engine else {
-            pageIndicatorLabel.text = transientStatus ?? "無法啟動琦琦引擎"
+            pageIndicatorLabel.text = transientStatus ?? "無法啟動好好打注音引擎"
             candidateButtons.enumerated().forEach { index, button in
                 configureCandidate(button, number: index + 1, text: nil, highlighted: false)
             }

@@ -153,7 +153,7 @@ def create_window(backend=None, notify=reload_fcitx):
 
     class Window(Gtk.Window):
         def __init__(self):
-            super().__init__(title="琦琦輸入法 — 自訂詞與學習")
+            super().__init__(title="好好打注音 — 自訂詞與學習")
             self.set_default_size(760, 520)
             self.backend = backend or PhraseBackend()
             self.editor = None

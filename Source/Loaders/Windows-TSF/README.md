@@ -1,4 +1,4 @@
-# 琦琦輸入法 Windows TSF frontend
+# 好好打注音 Windows TSF frontend
 
 Windows 1.5.7 固定使用 Guanyinma Rust 單核心，四種輸入法直接啟用，不提供核心選擇、舊引擎或失敗回退。Rust 接合、使用者資料、建置依賴及少量冒煙入口見 [Windows Guanyinma 接合](../../../docs/GUANYINMA_WINDOWS_ADAPTER.md)。正式版本及發布狀態另依下文與安裝指南。
 
@@ -232,7 +232,7 @@ TSF 取消未執行的 session 會撤銷其待處理狀態，過期或重複回�
 關閉或切換英文模式時解除 TSF 保留鍵註冊並放行此按鍵；設定套用後回到輸入欄位即採用，
 重新開啟或回到中文模式時恢復註冊。右 Alt／AltGr 不觸發；一般按鍵路徑使用同一入口，
 重複觸發只保留已開啟的面板。關閉快捷鍵仍可從工作列開啟符號表；`Ctrl+,` 的既有標點輸入保持不變。
-選取符號後保持置頂與開啟，可連續點選；按 × 或前景琦琦收到 Esc 才關閉。
+選取符號後保持置頂與開啟，可連續點選；按 × 或前景好好打注音收到 Esc 才關閉。
 未選中可輸入文字的區域時停用符號按鈕並提示「請先點選可輸入文字的區域」，
 點回可寫欄位後自動恢復，分類、捲動和關閉仍可操作。
 「符號表…」提供原有 17 個分類、807 個符號與完整顏文字，保留手機版 90 個 emoji 的
@@ -550,7 +550,7 @@ attribute. Text hosts decide how to render that attribute, so the underline
 may differ between apps. Switching to English mode or away from the TIP ends
 the active composition while keeping its visible text in the document.
 
-The development registration script makes **琦琦輸入法** available in Windows
+The development registration script makes **好好打注音** available in Windows
 Settings. Add it yourself under a Traditional Chinese language's keyboard
 options before selecting it with `Win+Space`. Existing profile choices are
 preserved. Registration needs elevation because COM is machine-wide.
@@ -595,7 +595,7 @@ The elevated installer:
 - copies the x64 and x86 DLLs, settings app, database, and notices to
   `C:\Program Files\chichi77 KeyKey\X.Y.Z-<fingerprint>`;
 - registers the TSF from that permanent location; and
-- adds **琦琦輸入法** to Windows Installed apps for uninstallation.
+- adds **好好打注音** to Windows Installed apps for uninstallation.
 
 On first installation, add the keyboard in Windows Settings under Traditional
 Chinese (Taiwan, Hong Kong or Macao). On upgrade, sign out and back in to load

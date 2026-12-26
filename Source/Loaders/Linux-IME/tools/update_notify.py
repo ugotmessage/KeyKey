@@ -191,7 +191,7 @@ def set_preferences(enabled, include_beta, executable):
     if enabled:
         autostart.parent.mkdir(parents=True, exist_ok=True)
         autostart.write_text("[Desktop Entry]\nType=Application\n"
-                             "Name=琦琦輸入法更新通知\n"
+                             "Name=好好打注音更新通知\n"
                              f'Exec="{escaped}" --background\n'
                              "Terminal=false\n", encoding="utf-8")
     else:

@@ -483,11 +483,11 @@ Actions 的建立 PR 權限需開啟；review／merge 仍由維護者完成。
 <rss version="2.0" xmlns:sparkle="http://www.andymatuschak.org/xml-namespaces/sparkle"
      xmlns:keykey="urn:chichi77:keykey:update:1">
   <channel>
-    <title>琦琦輸入法 Linux／FreeBSD 更新通知</title>
+    <title>好好打注音 Linux／FreeBSD 更新通知</title>
     <link>https://github.com/polobread/KeyKey/releases</link>
     <keykey:schemaVersion>1</keykey:schemaVersion>
     <item>
-      <title>琦琦輸入法 1.5.1</title>
+      <title>好好打注音 1.5.1</title>
       <sparkle:version>1.5.1</sparkle:version>
       <sparkle:shortVersionString>1.5.1</sparkle:shortVersionString>
       <link>https://github.com/polobread/KeyKey/releases/tag/v1.5.1</link>

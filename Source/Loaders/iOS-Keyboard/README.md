@@ -5,7 +5,7 @@
 
 一般使用者的 App Store 下載、啟用、試打與實體鍵盤操作，請先看[《iPhone、iPad 安裝與使用指南》](../../../IOS_INSTALL.md)。實際可下載版本以 App Store 頁面為準。一般使用者可直接從 App Store 下載。以下是開發與測試資訊。
 
-琦琦輸入法的 iOS 版：一個 custom keyboard extension，加上帶安裝引導與實體鍵盤編輯器的
+好好打注音的 iOS 版：一個 custom keyboard extension，加上帶安裝引導與實體鍵盤編輯器的
 容器 App。兩個入口固定使用 **Guanyinma（Rust）單核心**，不再建置舊 Swift 引擎，
 也不提供核心選擇或失敗回退。舊 Swift 資料不自動匯入、修改或刪除；App 設定與鍵盤自己的
 偏好沿用既有 App Group revision 規則。架構、資料路徑與建置責任見
@@ -41,7 +41,7 @@ App 與鍵盤 extension 的原始碼版本由 Xcode project 的
 過濾缺字與去重後最多 36 字，五碼僅列完整碼。只剩一字也不因預覽而自動送出。
 即時候選與錯碼清除互斥，開啟其中一項會關閉另一項；空白單頁選首字、多頁翻頁，Enter／點選確認。
 虛擬與實體的兩個候選開關分開保存；實體鍵盤缺值時兩項預設關閉，既有即時候選選擇保留。
-App 首頁的「琦琦輸入法設定」區塊直接提供「虛擬鍵盤調整設定」與「實體鍵盤調整設定（App 編輯器）」兩個入口，沒有中間總覽頁；按「完成」回首頁。兩頁各自提供倉頡及簡易選項。實體編輯器的齒輪與輸入法選單調整實體組；extension「設」頁只調整虛擬組。
+App 首頁的「好好打注音設定」區塊直接提供「虛擬鍵盤調整設定」與「實體鍵盤調整設定（App 編輯器）」兩個入口，沒有中間總覽頁；按「完成」回首頁。兩頁各自提供倉頡及簡易選項。實體編輯器的齒輪與輸入法選單調整實體組；extension「設」頁只調整虛擬組。
 設定以同頁可收合群組整理，開啟時預設收合。App 的虛擬設定及鍵盤「設」提供「注音與選字」、
 「倉頡與簡易」、「外觀與操作」；實體設定只提供前兩組。輸入法與繁簡維持在群組上方，
 不需要展開就能切換。群組展開狀態不改變鍵盤高度或直橫式的保存值。
@@ -213,7 +213,7 @@ shared scheme 的預設計畫是 `KeyKeyFunctional`，明確列出一般 iPhone�
 模擬器執行 UI 測試時保留 App／extension 的 App Group entitlements；可使用 ad-hoc 簽章。
 `CODE_SIGNING_ALLOWED=NO` 僅供編譯檢查，不能驗證共享設定或自訂詞 publication。
 
-Duo 計畫包含加入琦琦鍵盤的共同前置。原生鍵盤對照另需先加入系統注音；
+Duo 計畫包含加入好好打注音鍵盤的共同前置。原生鍵盤對照另需先加入系統注音；
 它驗證的是輸入測試頁面，並非 Safari。姿態診斷不替使用者開闔或旋轉 Device Hub。
 一般旋轉回歸只使用支援的直／橫方向，依測試 App 本身旋轉前後的 frame 驗證，
 不依賴 Debug 模擬器探針，也不把螢幕寬高比當成所有裝置的方向定義。
@@ -266,7 +266,7 @@ xcrun devicectl device process launch --device "$keykey_device_id" \
   io.github.polobread.inputmethod.chichi77.ios
 ```
 
-安裝後核對裝置上的名稱與版號。App 和鍵盤 extension 皆為「琦琦輸入法」，版號須與所建置的來源一致；
+安裝後核對裝置上的名稱與版號。App 和鍵盤 extension 皆為「好好打注音」，版號須與所建置的來源一致；
 本機 build number 使用專案預設值，Xcode Cloud 則使用 `CI_BUILD_NUMBER`。
 USB 開發簽章安裝與 App Store／TestFlight 發行是不同流程。
 
@@ -276,7 +276,7 @@ USB 開發簽章安裝與 App Store／TestFlight 發行是不同流程。
 
 在開發機的 iOS 17 Simulator 執行 shared scheme `chichi77 KeyKey` 的
 `KeyKeyHeartSutra.xctestplan`。測試會在乾淨 Simulator 透過「設定」加入並切換到
-琦琦輸入法 keyboard extension，明確選擇滿版、標準／傳統注音並關閉全部關聯詞庫，逐字點完 268 個心經注音字與標點；
+好好打注音 keyboard extension，明確選擇滿版、標準／傳統注音並關閉全部關聯詞庫，逐字點完 268 個心經注音字與標點；
 每字檢查提交後全文前綴和候選絕對順位，最後在 `.xcresult` 留下 `ios.txt` 與
 `ios.positions.tsv` attachments。若鍵盤沒真正啟動會失敗，不能以 skip 當通過。
 
@@ -338,8 +338,8 @@ Simulator 的自動加入及切換已有 2/2 測試通過；iOS 26.5 Simulator �
   鍵盤內修改的設定與學習資料則存在 extension 自己的沙箱。代價是
   iOS 把 `UIFeedbackGenerator` 綁在這個權限後面，因此沒有按鍵震動。
 - **keyboard extension 沒有實體鍵盤支援與浮動候選窗**：extension 收不到硬體按鍵
-  事件，也只能在自己的 input view 內繪製。容器 App 的「實體鍵盤編輯器」只能在琦琦
-  App 前景接收 USB／藍牙鍵盤，不能讓琦琦在備忘錄、LINE 或 Safari 內接管實體鍵盤。
+  事件，也只能在自己的 input view 內繪製。容器 App 的「實體鍵盤編輯器」只能在好好打注音
+  App 前景接收 USB／藍牙鍵盤，不能讓好好打注音在備忘錄、LINE 或 Safari 內接管實體鍵盤。
 - **即時中文**：虛擬好打注音以單排組字格同步中文至 App，包含省略聲調的中文預覽；原始注音／拼音留在鍵盤。仍可改選或刪除尚在組字範圍內的尾段，擠出前段維持固定。切換鍵盤不依賴最後一刻補送整句；App 已有文字不因本地狀態清除而刪除。Safari 網站換字與 proxy 回呼的限制仍須獨立驗證。傳統注音仍使用 `UITextDocumentProxy.setMarkedText`。
 - **欄位動作**：有組字時，Enter／搜尋／前往只確認文字，不同時送出欄位動作。組字區清空後再按，才執行搜尋、送出或換行。實作與驗證見[手機即時中文同步](../../../docs/MOBILE_LOCAL_SMART_COMPOSITION.md)。
 - 會讀取 `textDocumentProxy.keyboardType` 的 11 種 UIKit 提示。`default`、URL 與

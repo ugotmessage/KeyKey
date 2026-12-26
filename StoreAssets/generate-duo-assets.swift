@@ -49,7 +49,7 @@ let pages = [
          tag: "連續組句", filename: "ios-duo-v150-smart.png", splitHero: false),
     Page(title: "傳統注音，逐字精準選", subtitle: "熟悉的候選選字與標準注音鍵位",
          tag: "傳統注音", filename: "ios-duo-v150-traditional.png", splitHero: false),
-    Page(title: "接上鍵盤，選字也順手", subtitle: "在琦琦 App 內輸入，再複製或分享",
+    Page(title: "接上鍵盤，選字也順手", subtitle: "在好好打注音 App 內輸入，再複製或分享",
          tag: "實體鍵盤", filename: "ios-duo-v150-hardware-editor.png", splitHero: false),
     Page(title: "好打注音・傳統注音\n倉頡・簡易，隨你切換",
          subtitle: "四種輸入方式，依你的習慣選",
@@ -228,7 +228,7 @@ func render(_ page: Page, screenshot: Screenshot, index: Int, destination: URL) 
         canvas.screenshot(screenshot, top: photoTop, maxWidth: w - 220 * k,
                           maxHeight: h - photoTop - 135 * k)
     }
-    canvas.text("琦琦輸入法", x: 95 * k, top: h - 80 * k,
+    canvas.text("好好打注音", x: 95 * k, top: h - 80 * k,
                 width: 500 * k, height: 50 * k, size: 32 * k,
                 weight: .semibold, fill: white)
     canvas.text(String(format: "%02d / %02d", index, pages.count), x: w - 255 * k,
@@ -240,7 +240,7 @@ func render(_ page: Page, screenshot: Screenshot, index: Int, destination: URL) 
 func renderPreview(artwork: [URL], destination: URL) throws {
     let canvas = Canvas(width: 2000, height: 760)
     canvas.background()
-    canvas.text("iPhone Duo｜琦琦輸入法", x: 30, top: 24, width: 1940,
+    canvas.text("iPhone Duo｜好好打注音", x: 30, top: 24, width: 1940,
                 height: 72, size: 45, weight: .bold, fill: white)
     canvas.text("分離鍵盤・好打注音・傳統注音・實體鍵盤・自由切換",
                 x: 32, top: 92, width: 1936, height: 45, size: 26,

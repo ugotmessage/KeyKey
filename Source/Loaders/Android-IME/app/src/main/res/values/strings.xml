@@ -9,14 +9,14 @@
         <item>倚天</item>
         <item>倚天 26 鍵</item>
     </string-array>
-    <string name="app_name">琦琦輸入法</string>
+    <string name="app_name">好好打注音</string>
     <string name="ime_name">@string/app_name</string>
     <string name="ime_subtype_name">繁體中文（標準注音）</string>
     <string name="setup_title">@string/app_name</string>
     <string name="version_info">版本 %1$s</string>
     <string name="setup_description">使用與電腦相同的標準注音鍵位，支援可選關聯詞詞庫、直式、橫式以及 USB／藍牙實體鍵盤。</string>
     <string name="enable_ime">1. 啟用輸入法</string>
-    <string name="choose_ime">2. 選擇琦琦輸入法</string>
+    <string name="choose_ime">2. 選擇好好打注音</string>
     <string name="open_settings">3. 調整設定</string>
     <string name="open_acknowledgements">授權與致謝</string>
     <string name="acknowledgements_title">授權與致謝</string>
@@ -24,7 +24,7 @@
     <string name="acknowledgements_loading">正在載入授權文件…</string>
     <string name="acknowledgements_error">無法完整載入授權資訊。</string>
     <string name="acknowledgements_back">返回</string>
-    <string name="settings_title">琦琦輸入法設定</string>
+    <string name="settings_title">好好打注音設定</string>
     <string name="settings_group_composition">注音與選字</string>
     <string name="settings_group_table">倉頡與簡易</string>
     <string name="settings_group_table_summary">即時候選、錯碼清除、倉頡標點與選字排序</string>
@@ -106,7 +106,7 @@
     <string name="hardware_collapse_description">一般候選列下方顯示可點選的數字與符號鍵；雙排模式則額外顯示符號列。按 ▼ 可收起面板，直到再次點選輸入框。Shift+Space 仍可切換半形／全形；使用浮動候選字窗時不適用。</string>
     <string name="bottom_language_space_enabled">預留底部切換語言空間</string>
     <string name="integrated_bottom_controls_enabled">整合底部控制鍵</string>
-    <string name="integrated_bottom_controls_description">預設開啟。在「設」右側加入收鍵盤，取消琦琦預留的底部空間。長按「設」可開啟輸入法清單；系統要求的地球鍵保留在最左側。支援的系統會嘗試收起輸入法控制列；不改變系統導覽設定。</string>
+    <string name="integrated_bottom_controls_description">預設開啟。在「設」右側加入收鍵盤，取消好好打注音預留的底部空間。長按「設」可開啟輸入法清單；系統要求的地球鍵保留在最左側。支援的系統會嘗試收起輸入法控制列；不改變系統導覽設定。</string>
     <string name="hardware_bottom_space_description">開啟時為系統的切換語言按鈕預留空間；關閉時候選列貼齊底部。使用浮動候選字窗時無法調整。</string>
     <string-array name="floating_candidate_layouts">
         <item>垂直選字窗</item>
@@ -116,10 +116,10 @@
     <string name="floating_candidate_item_horizontal">%1$d %2$s</string>
     <string name="floating_candidate_description">第 %1$d 個候選，%2$s</string>
     <string name="supporter_section_title">支持開發</string>
-    <string name="supporter_description">琦琦輸入法未付費也能完整使用。若覺得好用，歡迎一次付費支持後續維護與開發。付費支持後，鍵盤上將不再顯示「歡迎付費支持」提示。</string>
+    <string name="supporter_description">好好打注音未付費也能完整使用。若覺得好用，歡迎一次付費支持後續維護與開發。付費支持後，鍵盤上將不再顯示「歡迎付費支持」提示。</string>
     <string name="supporter_button">付費支持</string>
     <string name="supporter_thank_you">謝謝支持</string>
-    <string name="supporter_supported_description">感謝你支持琦琦輸入法的維護與開發。</string>
+    <string name="supporter_supported_description">感謝你支持好好打注音的維護與開發。</string>
     <string name="supporter_checking">正在確認…</string>
     <string name="supporter_price">一次付費支持：%1$s</string>
     <string name="supporter_prompt">歡迎付費支持</string>

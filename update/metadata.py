@@ -148,9 +148,9 @@ def verify_platform_package(entry):
 def appcast(entry):
     rss = ET.Element("rss", version="2.0")
     channel = ET.SubElement(rss, "channel")
-    ET.SubElement(channel, "title").text = "琦琦輸入法更新"
+    ET.SubElement(channel, "title").text = "好好打注音更新"
     item = ET.SubElement(channel, "item")
-    ET.SubElement(item, "title").text = f"琦琦輸入法 {entry['version']}"
+    ET.SubElement(item, "title").text = f"好好打注音 {entry['version']}"
     ET.SubElement(item, f"{{{SPARKLE}}}version").text = channels.native_version(entry["version"])
     ET.SubElement(item, f"{{{SPARKLE}}}shortVersionString").text = entry["version"]
     ET.SubElement(item, f"{{{SPARKLE}}}minimumSystemVersion").text = entry["minimum_system_version"]

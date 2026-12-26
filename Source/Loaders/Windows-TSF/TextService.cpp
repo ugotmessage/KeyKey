@@ -162,7 +162,7 @@ public:
     }
     STDMETHODIMP GetDescription(BSTR* description) override {
         if (!description) return E_INVALIDARG;
-        *description = SysAllocString(L"琦琦輸入法組字");
+        *description = SysAllocString(L"好好打注音組字");
         return *description ? S_OK : E_OUTOFMEMORY;
     }
     STDMETHODIMP GetAttributeInfo(TF_DISPLAYATTRIBUTE* attribute) override {
@@ -2829,7 +2829,7 @@ STDMETHODIMP TextService::GetFunction(REFGUID guid, REFIID iid,
 
 STDMETHODIMP TextService::GetDisplayName(BSTR* name) {
     if (!name) return E_INVALIDARG;
-    *name = SysAllocString(L"琦琦輸入法設定");
+    *name = SysAllocString(L"好好打注音設定");
     return *name ? S_OK : E_OUTOFMEMORY;
 }
 

@@ -12,10 +12,10 @@
         <customObject id="-3" userLabel="Application"/>
         <menu title="AMainMenu" systemMenu="main" id="29" userLabel="MainMenu">
             <items>
-                <menuItem title="琦琦输入法词汇编辑工具" id="56">
-                    <menu key="submenu" title="琦琦输入法词汇编辑工具" systemMenu="apple" id="57">
+                <menuItem title="好好打注音词汇编辑工具" id="56">
+                    <menu key="submenu" title="好好打注音词汇编辑工具" systemMenu="apple" id="57">
                         <items>
-                            <menuItem title="关于 琦琦输入法词汇编辑工具" id="58">
+                            <menuItem title="关于 好好打注音词汇编辑工具" id="58">
                                 <modifierMask key="keyEquivalentModifierMask"/>
                                 <connections>
                                     <action selector="orderFrontStandardAboutPanel:" target="-2" id="142"/>
@@ -30,7 +30,7 @@
                             <menuItem isSeparatorItem="YES" id="144">
                                 <modifierMask key="keyEquivalentModifierMask" command="YES"/>
                             </menuItem>
-                            <menuItem title="隐藏 琦琦输入法词汇编辑工具" keyEquivalent="h" id="134">
+                            <menuItem title="隐藏 好好打注音词汇编辑工具" keyEquivalent="h" id="134">
                                 <connections>
                                     <action selector="hide:" target="-1" id="367"/>
                                 </connections>
@@ -49,7 +49,7 @@
                             <menuItem isSeparatorItem="YES" id="149">
                                 <modifierMask key="keyEquivalentModifierMask" command="YES"/>
                             </menuItem>
-                            <menuItem title="退出 琦琦输入法词汇编辑工具" keyEquivalent="q" id="136" userLabel="1111">
+                            <menuItem title="退出 好好打注音词汇编辑工具" keyEquivalent="q" id="136" userLabel="1111">
                                 <connections>
                                     <action selector="terminate:" target="-3" id="449"/>
                                 </connections>

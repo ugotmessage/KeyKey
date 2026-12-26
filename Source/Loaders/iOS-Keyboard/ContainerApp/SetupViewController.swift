@@ -39,7 +39,7 @@ final class SetupViewController: UIViewController {
         super.viewDidLoad()
         view.backgroundColor = .systemBackground
 
-        let title = label("琦琦輸入法", size: 28, weight: .bold)
+        let title = label("好好打注音", size: 28, weight: .bold)
         let version = label(appVersionText, size: 14, weight: .regular)
         version.textColor = .secondaryLabel
         version.accessibilityIdentifier = "app.version"
@@ -63,7 +63,7 @@ final class SetupViewController: UIViewController {
         )
 
         let hardwareEditorNote = label(
-            "USB／藍牙鍵盤可在 App 內使用琦琦選字，完成後一鍵複製或分享文字到其他 App。",
+            "USB／藍牙鍵盤可在 App 內使用好好打注音選字，完成後一鍵複製或分享文字到其他 App。",
             size: 13, weight: .regular
         )
         hardwareEditorNote.textColor = .secondaryLabel
@@ -78,7 +78,7 @@ final class SetupViewController: UIViewController {
         phraseCollections.accessibilityIdentifier = "open-phrase-collections"
         phraseCollections.addTarget(self, action: #selector(openPhraseCollections), for: .touchUpInside)
 
-        let settingsTitle = label("琦琦輸入法設定", size: 20, weight: .semibold)
+        let settingsTitle = label("好好打注音設定", size: 20, weight: .semibold)
         settingsTitle.accessibilityIdentifier = "app-settings.title"
         let settingsSection = UIStackView(arrangedSubviews: [settingsTitle])
         settingsSection.axis = .vertical
@@ -106,10 +106,10 @@ final class SetupViewController: UIViewController {
         let steps = label(
             """
             1. 開啟「設定 → 一般 → 鍵盤 → 鍵盤 → 加入新的鍵盤」
-            2. 在「第三方鍵盤」中選擇「琦琦輸入法」
-            3. 打字時長按地球鍵切換到琦琦輸入法
+            2. 在「第三方鍵盤」中選擇「好好打注音」
+            3. 打字時長按地球鍵切換到好好打注音
 
-            關聯詞詞庫可在琦琦 App 首頁調整。
+            關聯詞詞庫可在好好打注音 App 首頁調整。
             """,
             size: 15, weight: .regular
         )
@@ -130,7 +130,7 @@ final class SetupViewController: UIViewController {
         supporterTitle.accessibilityIdentifier = "supporter.title"
 
         let supporterDescription = label(
-            "琦琦輸入法未付費也能完整使用。若覺得好用，歡迎一次付費支持後續維護與開發。付費支持後，鍵盤上將不再顯示「歡迎付費支持」提示。",
+            "好好打注音未付費也能完整使用。若覺得好用，歡迎一次付費支持後續維護與開發。付費支持後，鍵盤上將不再顯示「歡迎付費支持」提示。",
             size: 14, weight: .regular
         )
         supporterDescription.textColor = .secondaryLabel
@@ -1284,7 +1284,7 @@ private final class InputFieldTestViewController: UIViewController, UITextFieldD
         #endif
         note.text = nativeOnly
             ? "系統鍵盤對照：此工作階段已停用第三方鍵盤。"
-            : "選欄位後長按地球鍵選「琦琦輸入法」。每個欄位會把 keyboardType 與 returnKeyType 傳給鍵盤。"
+            : "選欄位後長按地球鍵選「好好打注音」。每個欄位會把 keyboardType 與 returnKeyType 傳給鍵盤。"
         note.accessibilityIdentifier = nativeOnly ? "test-host.native-keyboard-only" : "test-host.instructions"
         note.font = .preferredFont(forTextStyle: .footnote)
         note.textColor = .secondaryLabel

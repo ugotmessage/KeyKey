@@ -4,7 +4,7 @@
 "About" = "關於";
 "Development Motivation" = "開發初衷";
 "Unable to load the project introduction." = "無法載入開發初衷。";
-"chichi77 KeyKey" = "琦琦輸入法";
+"chichi77 KeyKey" = "好好打注音";
 "Version %@" = "版本 %@";
 "GitHub Project" = "GitHub 專案首頁";
 "Latest Release" = "最新正式版本";
@@ -50,11 +50,11 @@
 "A newer version is available." = "網路上已經有新版軟體可供下載";
 "Do you want to download it right now?" = "請問您現在就要下載嗎？";
 "Unknown errors happened, please try again." = "發生不知名的錯誤，請重試。";
-"If you are nor running chichi77 KeyKey, you are not able to check for update." = "如果 琦琦輸入法不在執行中，我們便無法至執行更新檢查功能。";
+"If you are nor running chichi77 KeyKey, you are not able to check for update." = "如果 好好打注音不在執行中，我們便無法至執行更新檢查功能。";
 "Yes" = "是";
 "No" = "否";
-"If you are not runnung chichi77 KeyKey, you are not able to export your database." = "如果 琦琦輸入法不在使用中，您便無法匯出自訂詞資料庫。";
-"If you are not runnung chichi77 KeyKey, you are not able to import your database." = "如果 琦琦輸入法不在使用中，您便無法匯入自訂詞資料庫。";
+"If you are not runnung chichi77 KeyKey, you are not able to export your database." = "如果 好好打注音不在使用中，您便無法匯出自訂詞資料庫。";
+"If you are not runnung chichi77 KeyKey, you are not able to import your database." = "如果 好好打注音不在使用中，您便無法匯入自訂詞資料庫。";
 "Unable to login MobileMe." = "無法登入 MobileMe.";
 "Open MobileMe Preference" = "打開 MobileMe 偏好設定";
 "Register a New Account" = "註冊新帳號";
@@ -68,7 +68,7 @@
 "The downloaded file is blank." = "您下載了一個空檔案";
 "Successfully upload your phrases database to iDisk." = "已經成功將您的自訂詞備份上傳到 iDisk 了。";
 "Unable to interact with MobileMe because of a networking error." = "與 MobileMe 的連線有問題，請重試看看。";
-"chichi77 KeyKey user phrases database was not found on your iDisk." = "在您的 iDisk 上找不到 琦琦輸入法的自訂詞資料庫備份。";
+"chichi77 KeyKey user phrases database was not found on your iDisk." = "在您的 iDisk 上找不到 好好打注音的自訂詞資料庫備份。";
 "The iDisk servie is now busy, please wait for a while and try again." = "目前 iDisk 服務忙線中，請重試看看。";
 "A user-provided parameter was invalid." = "使用者參數設置錯誤。";
 "Purple" = "紫色";
@@ -82,7 +82,7 @@
 "Please select a plugin." = "請選擇您想要刪除的外掛模組";
 "Do you really want to remove the plugin '%@'?" = "您確定要刪除「%@」這個外掛模組嗎？";
 "This build does not check for updates." = "此版本不會檢查更新";
-"chichi77 KeyKey does not connect to the Internet." = "琦琦輸入法不會連線到網際網路。";
+"chichi77 KeyKey does not connect to the Internet." = "好好打注音不會連線到網際網路。";
 "Candidate window scale:" = "候選窗比例：";
 "Follow display (Default)" = "跟隨顯示器（預設）";
 

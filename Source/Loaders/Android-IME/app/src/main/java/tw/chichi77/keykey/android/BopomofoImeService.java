@@ -151,7 +151,7 @@ public final class BopomofoImeService extends InputMethodService
         } catch (IOException | RuntimeException | LinkageError error) {
             engine = null;
             android.util.Log.e("KeyKey", "Guanyinma core unavailable", error);
-            android.widget.Toast.makeText(this, "無法啟用輸入核心，請重新啟用琦琦輸入法。",
+            android.widget.Toast.makeText(this, "無法啟用輸入核心，請重新啟用好好打注音。",
                     android.widget.Toast.LENGTH_LONG).show();
         }
     }

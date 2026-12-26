@@ -1,4 +1,4 @@
-CFBundleName = "琦琦输入法";
-CFBundleDisplayName = "琦琦输入法";
+CFBundleName = "好好打注音";
+CFBundleDisplayName = "好好打注音";
 NSHumanReadableCopyright = "非 Yahoo 官方产品，与 Yahoo 无隶属关系";
-io.github.polobread.inputmethod.chichi77 = "琦琦输入法";
+io.github.polobread.inputmethod.chichi77 = "好好打注音";

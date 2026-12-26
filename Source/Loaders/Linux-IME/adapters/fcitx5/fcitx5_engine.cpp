@@ -247,7 +247,7 @@ FCITX_CONFIGURATION(
     fcitx::HiddenOption<bool> prefixCandidates{this, "PrefixCandidates", "未打完也能選字", false};)
 
 #define KEYKEY_ABOUT_OPTIONS \
-    fcitx::ExternalOption about{this, "About", "關於琦琦輸入法 — 版本 " KEYKEY_VERSION_STRING, "keykey-about"}; \
+    fcitx::ExternalOption about{this, "About", "關於好好打注音 — 版本 " KEYKEY_VERSION_STRING, "keykey-about"}; \
     fcitx::ExternalOption updates{this, "UpdateNotification", "檢查更新", "keykey-update-notify"};
 
 #define KEYKEY_GENERAL_OPTIONS \

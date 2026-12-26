@@ -1,6 +1,6 @@
 # Linux `./configure` 編譯安裝指南
 
-這份指南說明最新版琦琦輸入法的編譯安裝。Guanyinma（觀音嬤）是六平台共用的 Rust 核心，因此 Rust、JSON 與字型開發套件都是必要依賴。一般使用者請看 [Ubuntu `.deb` 安裝與使用指南](LINUX_INSTALL.md)。編譯完成後，琦琦注音會出現在 Fcitx 5 的輸入法清單，不會開啟獨立的打字視窗。
+這份指南說明最新版好好打注音的編譯安裝。Guanyinma（觀音嬤）是六平台共用的 Rust 核心，因此 Rust、JSON 與字型開發套件都是必要依賴。一般使用者請看 [Ubuntu `.deb` 安裝與使用指南](LINUX_INSTALL.md)。編譯完成後，好好打注音會出現在 Fcitx 5 的輸入法清單，不會開啟獨立的打字視窗。
 
 以下步驟以 **Ubuntu Desktop 24.04 LTS、GNOME Shell 46、Fcitx 5、amd64** 為準。其他 Ubuntu 版本、ARM64、IBus 與其他桌面環境尚未列入這份指南的驗證範圍。
 
@@ -8,7 +8,7 @@
 
 在「設定 → 關於」確認 Ubuntu 版本，並執行 `dpkg --print-architecture`，結果應為 `amd64`。編譯約需數分鐘；安裝時需要管理員密碼，設定輸入法後需要重新啟動 Ubuntu。
 
-**先確認沒有疊裝琦琦輸入法的 `.deb` 版。** 若先前安裝了 `fcitx5-chichi77-keykey` 和 `chichi77-keykey-data`，先從 Fcitx 設定清單移除琦琦注音，再執行：
+**先確認沒有疊裝好好打注音的 `.deb` 版。** 若先前安裝了 `fcitx5-chichi77-keykey` 和 `chichi77-keykey-data`，先從 Fcitx 設定清單移除好好打注音，再執行：
 
 ```sh
 sudo apt remove fcitx5-chichi77-keykey chichi77-keykey-data
@@ -67,11 +67,11 @@ keykey-gnome-panel status
 
 `status` 顯示 `State: ACTIVE` 表示面板已啟用；若還看不到候選窗，再登出並登入一次。面板是獨立套件，日後執行 `make uninstall` 不會移除它。
 
-## 6. 加入琦琦注音並試打
+## 6. 加入好好打注音並試打
 
 開啟 **Fcitx 5 Configuration**，或執行 `fcitx5-config-qt`。在「輸入法」頁搜尋 **KeyKey**，把 **chichi77 KeyKey Bopomofo** 加入目前使用清單。若找不到，取消「只顯示目前語言」的篩選。選取 Bopomofo 並開啟設定；預設的「注音模式」是**好打注音**，也可改成**傳統注音**。先保留 **Standard** 鍵盤布局和 **Vertical** 候選排列即可。
 
-開啟 **文字編輯器（琦琦注音）** 並點選空白文件。從 Fcitx 選單選 **chichi77 KeyKey Bopomofo**；按 **Ctrl + Space** 可在 Fcitx 英文鍵盤與琦琦注音間切換。若已選琦琦注音卻只輸出英文，按 `Ctrl + \` 或短按 **Shift** 切回中文。
+開啟 **文字編輯器（好好打注音）** 並點選空白文件。從 Fcitx 選單選 **chichi77 KeyKey Bopomofo**；按 **Ctrl + Space** 可在 Fcitx 英文鍵盤與好好打注音間切換。若已選好好打注音卻只輸出英文，按 `Ctrl + \` 或短按 **Shift** 切回中文。
 
 好打注音可連續輸入音節，按 **Enter** 送出整段組字；按 **Space** 或 **↓** 可為目前游標位置開啟候選，選字後繼續組字。傳統注音則逐字選字。完整按鍵、操作圖與疑難排解見 [日常使用說明](LINUX_INSTALL.md#5-試打與基本操作)。
 
@@ -82,14 +82,14 @@ keykey-gnome-panel status
 | `./configure` 找不到 CMake、Fcitx5Core、libcanberra 或 SQLite3 | 回到第 3 步，確認編譯工具及 `libsqlite3-dev` 已安裝；失敗時不要繼續執行 `make`。 |
 | 找不到 Cargo、json-c 或 PangoFT2 | 確認第 3 步相依及鎖定 Rust 工具鏈已準備；Bash 中先執行 `source ci/prepare-guanyinma.sh`。 |
 | `make check` 失敗 | 保留錯誤訊息與系統版本，先不要安裝。 |
-| Fcitx 清單找不到琦琦注音 | 確認 `sudo make install` 完成、使用 `--prefix=/usr`，重新啟動 Ubuntu，再取消語言篩選。 |
-| 選到琦琦注音仍只能輸出英文 | 確認 Fcitx 選到 Bopomofo，再按 `Ctrl + \` 切回中文；第一聲讀音後按 **Space** 完成音節。 |
+| Fcitx 清單找不到好好打注音 | 確認 `sudo make install` 完成、使用 `--prefix=/usr`，重新啟動 Ubuntu，再取消語言篩選。 |
+| 選到好好打注音仍只能輸出英文 | 確認 Fcitx 選到 Bopomofo，再按 `Ctrl + \` 切回中文；第一聲讀音後按 **Space** 完成音節。 |
 | 其他 App 仍無法輸入 | 重新啟動 Ubuntu，依[套件指南的輸入環境排除步驟](LINUX_INSTALL.md#遇到問題時)檢查 Fcitx 登入設定。 |
 | GNOME 候選面板不顯示 | 若尚未安裝面板套件，先依第 5 步安裝；已安裝則執行 `keykey-gnome-panel status`。 |
 
 ## 移除或改回 `.deb` 版
 
-先在 Fcitx 5 Configuration 移除琦琦注音。回到**當初執行 `./configure` 的同一個 `Source/Loaders/Linux-IME` 資料夾**，執行：
+先在 Fcitx 5 Configuration 移除好好打注音。回到**當初執行 `./configure` 的同一個 `Source/Loaders/Linux-IME` 資料夾**，執行：
 
 ```sh
 sudo make uninstall

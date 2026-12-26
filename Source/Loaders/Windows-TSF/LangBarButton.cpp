@@ -147,7 +147,7 @@ STDMETHODIMP LangBarButton::Show(BOOL) { return E_NOTIMPL; }
 
 STDMETHODIMP LangBarButton::GetTooltipString(BSTR* tooltip) {
     if (!tooltip) return E_INVALIDARG;
-    const wchar_t* value = L"琦琦輸入法";
+    const wchar_t* value = L"好好打注音";
     if (kind_ == Kind::InputMode || kind_ == Kind::SwitchLanguage) {
         value = service_->isChineseMode() ? L"中文注音（按一下切換英文）"
                                           : L"英文（按一下切換中文注音）";
@@ -155,7 +155,7 @@ STDMETHODIMP LangBarButton::GetTooltipString(BSTR* tooltip) {
         value = service_->isFullWidthMode() ? L"全形（Shift+Space 切換）"
                                             : L"半形（Shift+Space 切換）";
     } else if (kind_ == Kind::Settings) {
-        value = L"琦琦輸入法設定";
+        value = L"好好打注音設定";
     }
     *tooltip = SysAllocString(value);
     return *tooltip ? S_OK : E_OUTOFMEMORY;

@@ -5,7 +5,7 @@ edition = "2021"
 rust-version = "1.85"
 license = "MIT AND BSD-3-Clause AND Unicode-3.0"
 publish = false
-description = "Shared Rust input core for chichi77 KeyKey (琦琦輸入法)"
+description = "Shared Rust input core for chichi77 KeyKey (好好打注音)"
 
 [lib]
 crate-type = ["rlib", "staticlib", "cdylib"]

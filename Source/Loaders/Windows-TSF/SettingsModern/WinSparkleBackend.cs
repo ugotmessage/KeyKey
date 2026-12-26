@@ -62,7 +62,7 @@ internal sealed class WinSparkleBackend : IDesktopUpdateBackend
     }
     public void Configure(string key, string feed, string version, UpdateCallbacks callbacks, bool betaChannel = false)
     {
-        win_sparkle_set_app_details("chichi77", "琦琦輸入法", version);
+        win_sparkle_set_app_details("chichi77", "好好打注音", version);
         // Beta consent/skipped versions must not change stable updater preferences.
         preferencesPath = betaChannel ? registryPath + @"\Beta" : registryPath;
         win_sparkle_set_registry_path(preferencesPath);

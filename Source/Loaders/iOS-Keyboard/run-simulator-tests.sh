@@ -246,7 +246,7 @@ if [[ "$MODE" == "functional-host" ]]; then
   echo "Run --functional-extension to exercise keyboard input and profile switching."
 elif [[ "$MODE" == "functional-extension" ]]; then
   echo
-  echo "Extension mode opts in to 琦琦輸入法, then checks input, profile switching and rotation."
+  echo "Extension mode opts in to 好好打注音, then checks input, profile switching and rotation."
 elif [[ "$MODE" == "duo" ]]; then
   echo
   echo "Duo mode validates the selected device's wide split layout; its inner display must be open."

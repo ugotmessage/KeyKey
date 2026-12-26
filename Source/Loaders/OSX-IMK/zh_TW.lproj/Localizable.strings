@@ -13,7 +13,7 @@
 "Cancel" = "取消";
 "Smart Phonetic learning was reset." = "好打注音學習紀錄已重設。";
 "Unable to reset Smart Phonetic learning." = "無法重設好打注音學習紀錄。";
-"About chichi77 KeyKey" = "關於 琦琦輸入法";
+"About chichi77 KeyKey" = "關於 好好打注音";
 "<h2>Error</h2><p>Unable to fetch data from the online dictionary.</p></body></html>" = "<h2>錯誤</h2><p>無法與線上字典連線。</p></body></html>";
 "<h2>Not Found</h2><p>Unable to find results matching %@." = "<h2>找不到</h2><p>找不到符合「%@」的項目";
 "<h2>Loading...</h2><p>Please wait</p></body></html>" = "<h2>載入中…</h2><p>請稍候</p></body></html>";

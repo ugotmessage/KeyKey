@@ -110,7 +110,7 @@ class Application(Gtk.Application):
             self.window.present()
             return
         self.window = Gtk.ApplicationWindow(application=self)
-        self.window.set_title("琦琦輸入法更新通知")
+        self.window.set_title("好好打注音更新通知")
         self.window.set_default_size(480, 280)
         self.window.connect("destroy", self.window_closed)
         self.window.add(build_panel(self, self.window))
@@ -331,7 +331,7 @@ class Application(Gtk.Application):
                 not self.already_notified(result["version"]) and
                 notification_available() and
                 self.saved_notification_consent(result["version"])):
-            notification = Gio.Notification.new("琦琦輸入法有新版")
+            notification = Gio.Notification.new("好好打注音有新版")
             body = f"目前 {self.current}，上游新版 {result['version']}。"
             body += ("請透過 ports／pkg 更新，套件庫可能較晚上架。"
                      if self.system == "FreeBSD" else "開啟官方發行頁查看下載。")

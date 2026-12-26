@@ -1,4 +1,4 @@
-琦琦輸入法 Windows @KEYKEY_VERSION@ 安裝與設定
+好好打注音 Windows @KEYKEY_VERSION@ 安裝與設定
 ================================
 
 首次安裝：
@@ -8,25 +8,25 @@
    安裝在 Program Files\chichi77 KeyKey\@KEYKEY_VERSION@-內容指紋，位置由程式管理。
 3. 自行新增鍵盤：
    Windows 11：設定 > 時間與語言 > 語言與地區 > 繁體中文右側 … > 語言選項
-               > 鍵盤 > 新增鍵盤 > 琦琦輸入法。
+               > 鍵盤 > 新增鍵盤 > 好好打注音。
    Windows 10：設定 > 時間與語言 > 語言 > 繁體中文 > 選項
-               > 鍵盤 > 新增鍵盤 > 琦琦輸入法。
+               > 鍵盤 > 新增鍵盤 > 好好打注音。
    台灣、香港或澳門的繁體中文均可；沒有該語言時，由你自行新增所需語言。
-   台港澳共用一個琦琦入口（登記於台灣）；其他語言可在清單其他語言區域尋找。
-   找不到時，可自行新增繁體中文（台灣）再加入琦琦，不需改顯示語言。
+   台港澳共用一個好好打注音入口（登記於台灣）；其他語言可在清單其他語言區域尋找。
+   找不到時，可自行新增繁體中文（台灣）再加入好好打注音，不需改顯示語言。
    安裝程式不變更語言清單、顯示語言、預設輸入法，也不替你加入鍵盤。
-4. 開啟記事本，按 Win + Space 選擇琦琦輸入法。顯示「英」時，按
+4. 開啟記事本，按 Win + Space 選擇好好打注音。顯示「英」時，按
    Ctrl + Space 切回中文「ㄅ」。找不到時先確認已手動加入，再登出、登入。
 
 調整輸入設定：
-從工作列琦琦選單開啟「輸入法設定…」。「注音」選熟悉的鍵盤配置；「一般」
+從工作列好好打注音選單開啟「輸入法設定…」。「注音」選熟悉的鍵盤配置；「一般」
 調整候選窗方向、大小；「關聯詞庫」選詞庫；「自訂詞」新增詞、匯入或匯出資料。
 按「套用」後回記事本試打。要改預設輸入法，可自行在 Windows 搜尋「進階鍵盤設定」。
 
 升級與移除：
 - 舊版三個同名項目是台灣、香港、澳門 profile，並非三份版本。新版只保留共用入口，
   移除舊香港／澳門入口。原先選用舊區域入口者，需自行在 Windows 設定新增及選用
-  共用的「琦琦輸入法」；原先設為預設者也請重新選擇。個人資料保留。
+  共用的「好好打注音」；原先設為預設者也請重新選擇。個人資料保留。
   更新後請關閉 Windows 設定再重開；仍未刷新時，儲存工作後登出再登入。
 - 使用新版 Install.cmd 直接升級，不必先執行舊解除安裝器。共用入口的既有選擇、個人資料
   保留；舊區域入口需改選共用入口。儲存工作後登出再登入。舊檔暫供既有程式使用，請勿自行移動或刪除。
@@ -59,7 +59,7 @@ chichi77 KeyKey @KEYKEY_VERSION@ for Windows 10/11
                Chinese (...) > Language options > Keyboards > Add a keyboard.
    Windows 10: Settings > Time & language > Language > Traditional Chinese
                > Options > Keyboards > Add a keyboard.
-   Choose KeyKey (琦琦輸入法) under Taiwan, Hong Kong or Macao Traditional Chinese.
+   Choose KeyKey (好好打注音) under Taiwan, Hong Kong or Macao Traditional Chinese.
    There is one selectable entry, using the Taiwan profile. For other languages,
    look in the other-language section of the keyboard picker. If unavailable,
    add Traditional Chinese (Taiwan), then KeyKey; no display-language change is needed.
