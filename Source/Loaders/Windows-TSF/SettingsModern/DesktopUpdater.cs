@@ -396,7 +396,7 @@ internal static class SameVersionDownload
     internal static async Task<Uri> FindAsync(string version, string architecture, CancellationToken token)
     {
         using var request = new HttpRequestMessage(HttpMethod.Get,
-            $"https://api.github.com/repos/polobread/KeyKey/releases/tags/v{version}");
+            $"https://api.github.com/repos/ugotmessage/KeyKey/releases/tags/v{version}");
         request.Headers.UserAgent.ParseAdd("KeyKeySettings/" + version);
         using var response = await Client.SendAsync(request, token);
         if (response.StatusCode == HttpStatusCode.NotFound)
@@ -421,6 +421,6 @@ internal static class SameVersionDownload
                 asset.GetProperty("size").GetInt64() > 0))
             throw new InvalidOperationException($"版本 {version} 尚無 Windows {architecture} 下載套件。");
         // Construct the trusted page URL; never launch a URL returned in release JSON.
-        return new Uri($"https://github.com/polobread/KeyKey/releases/tag/v{version}");
+        return new Uri($"https://github.com/ugotmessage/KeyKey/releases/tag/v{version}");
     }
 }

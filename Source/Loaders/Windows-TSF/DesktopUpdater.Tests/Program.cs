@@ -262,7 +262,7 @@ internal static class Program
         reinstall.Initialize(); Finish(reinstall.ReinstallAsync());
         Check(reinstall.Status.Contains("逾時") && reinstall.CanReinstall,
             "Download-page lookup ignored timeout or blocked retry");
-        pending.SetResult(new Uri("https://github.com/polobread/KeyKey/releases/tag/v1.3.2")); Pump();
+        pending.SetResult(new Uri("https://github.com/ugotmessage/KeyKey/releases/tag/v1.3.2")); Pump();
         Check(pages == 0 && reinstall.Status.Contains("逾時"), "Expired lookup opened a browser or overwrote timeout");
         Console.WriteLine("Query timeout, nonblocking native cancellation, manual retry and stale response cases passed");
     }
@@ -279,7 +279,7 @@ internal static class Program
             string? requested = null;
             using var client = new DesktopUpdater(backend, Dispatcher.CurrentDispatcher, () => { },
                 () => new MemoryStream(Encoding.UTF8.GetBytes(json)),
-                (_, selected, _) => { requested = selected; return Task.FromResult(new Uri("https://github.com/polobread/KeyKey/releases")); },
+                (_, selected, _) => { requested = selected; return Task.FromResult(new Uri("https://github.com/ugotmessage/KeyKey/releases")); },
                 _ => { }, () => beta, value => beta = value, processArchitecture: architecture);
             client.Initialize();
             Check(client.Available && backend.Feed == $"https://example.invalid/{name}.xml",
@@ -306,11 +306,11 @@ internal static class Program
                 html_url = "https://untrusted.invalid/", assets = new[] {
                     new { name = $"chichi77-KeyKey-{version.Split("-beta", StringSplitOptions.None)[0]}-windows-{architecture}{suffix}", size } } });
         Check(SameVersionDownload.SelectPage(Release("1.3.2", "x64"), "1.3.2", "x64").AbsoluteUri ==
-            "https://github.com/polobread/KeyKey/releases/tag/v1.3.2", "Reinstall trusts an external page URL");
+            "https://github.com/ugotmessage/KeyKey/releases/tag/v1.3.2", "Reinstall trusts an external page URL");
         Check(SameVersionDownload.SelectPage(Release("1.3.2", "x86", ".zip"), "1.3.2", "x86").Scheme == "https",
             "Manual x86 ZIP download is unavailable");
         Check(SameVersionDownload.SelectPage(Release("1.3.2-beta2", "x64"), "1.3.2-beta2", "x64").AbsoluteUri ==
-            "https://github.com/polobread/KeyKey/releases/tag/v1.3.2-beta2", "Beta reinstall queried the stable tag");
+            "https://github.com/ugotmessage/KeyKey/releases/tag/v1.3.2-beta2", "Beta reinstall queried the stable tag");
         foreach (var json in new[] { Release("1.3.3", "x64"), Release("1.3.1", "x64"),
             Release("1.3.2", "x86"), Release("1.3.2", "x64", size: 0),
             Release("1.3.2", "x64").Replace("\"draft\":false", "\"draft\":true") })
@@ -345,7 +345,7 @@ internal static class Program
         var first = updater.ReinstallAsync(); Finish(updater.ReinstallAsync()); updater.Check();
         Check(requests == 1 && updater.Busy && !updater.CanReinstall && backend.Checks == 0, "Concurrent reinstall or update requests started");
         updater.SetUnsavedChanges(true);
-        pending.SetResult(new Uri("https://github.com/polobread/KeyKey/releases/tag/v1.3.2")); Finish(first);
+        pending.SetResult(new Uri("https://github.com/ugotmessage/KeyKey/releases/tag/v1.3.2")); Finish(first);
         Check(opened == 0 && !updater.Busy && updater.Status.Contains("儲存"), "A newly edited draft did not stop manual reinstall");
         updater.SetUnsavedChanges(false);
         pending = new TaskCompletionSource<Uri>();
@@ -353,12 +353,12 @@ internal static class Program
         Check(updater.CanReinstall && updater.Status.Contains("offline"), "Failed reinstall prevents retry");
         pending = new TaskCompletionSource<Uri>();
         var success = updater.ReinstallAsync();
-        pending.SetResult(new Uri("https://github.com/polobread/KeyKey/releases/tag/v1.3.2")); Finish(success);
+        pending.SetResult(new Uri("https://github.com/ugotmessage/KeyKey/releases/tag/v1.3.2")); Finish(success);
         Check(opened == 1 && updater.CanReinstall && updater.Status.Contains("手動"), "Same-version page did not open or retry remained disabled");
         pending = new TaskCompletionSource<Uri>();
         var closing = updater.ReinstallAsync(); updater.Dispose();
         var before = updater.Status;
-        pending.SetResult(new Uri("https://github.com/polobread/KeyKey/releases/tag/v1.3.2")); Finish(closing);
+        pending.SetResult(new Uri("https://github.com/ugotmessage/KeyKey/releases/tag/v1.3.2")); Finish(closing);
         Check(opened == 1 && updater.Status == before && !updater.CanReinstall, "Disposed Settings opened a page or changed state");
         Console.WriteLine("Same-version manual reinstall, exact version/architecture, draft, retry and disposal cases passed");
     }

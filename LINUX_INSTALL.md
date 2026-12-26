@@ -14,7 +14,7 @@
 
 ## 1. 下載最新版套件
 
-開啟 [官方發布列表](https://github.com/ugotmessage/KeyKey/releases)，選擇最新提供 **Ubuntu 24.04／amd64** 套件的 Linux 發布頁，從 **Assets** 或該頁提供的台灣 AWS 下載點取得以下五個檔案。
+開啟 [官方發布列表](https://github.com/ugotmessage/KeyKey/releases)，選擇最新提供 **Ubuntu 24.04／amd64** 套件的 Linux 發布頁，從 **Assets**取得以下五個檔案。
 
 每次下載都建立一個新的空白資料夾，例如 `~/Downloads/keykey-linux`，只放這一個 Linux 發布頁的檔案，避免混用不同版本。
 
