@@ -828,6 +828,14 @@ impl SmartGraph {
             .unigrams
             .first()
             .map(|row| row.current.clone());
+        // The first row may already be promoted by a prior explicit choice.
+        // Reconfirming it should keep the learned preference, not erase it.
+        let reconfirmed_preference = self.learning.candidate_overrides
+            && self
+                .user
+                .overrides
+                .iter()
+                .any(|saved| saved.qstring == candidate.query && saved.current == candidate.text);
         for node in &mut self.nodes {
             if node.start <= start && start < node.end() {
                 node.overridden = None;
@@ -837,7 +845,7 @@ impl SmartGraph {
         self.update();
         let eligible = learn && !is_special_query(&candidate.query);
         if eligible && self.learning.candidate_overrides && !contains_bopomofo(&candidate.text) {
-            if first.as_deref() == Some(candidate.text.as_str()) {
+            if first.as_deref() == Some(candidate.text.as_str()) && !reconfirmed_preference {
                 self.remember_override(&candidate.query, None);
             } else {
                 self.remember_override(&candidate.query, Some(&candidate.text));
