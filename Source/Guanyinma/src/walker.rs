@@ -99,6 +99,41 @@ impl Node {
         }
         fallback
     }
+    // Weak backoff only. Category names are drawn from the shared collection.
+    // A two-character minimum avoids generic single syllables.
+    fn domain_choice(&self, previous: &str, fallback: &str) -> Option<&str> {
+        if self.span < 2
+            || self.unigrams.len() < 2
+            || self.overridden.is_some()
+            || previous.chars().nth(1).is_none()
+            || self.bigrams.contains_key(previous)
+        {
+            return None;
+        }
+        let first = self.unigrams.first()?;
+        if first.current != fallback
+            || self
+                .unigrams
+                .iter()
+                .any(|r| r.probability > first.probability)
+        {
+            return None;
+        }
+        static LABELS: std::sync::LazyLock<HashMap<&str, &str>> = std::sync::LazyLock::new(|| {
+            include_str!("context-domains.tsv")
+                .lines()
+                .filter_map(|line| line.split_once('\t'))
+                .collect()
+        });
+        let mut matches = self.unigrams.iter().filter(|r| {
+            r.probability + 0.6 >= first.probability
+                && LABELS
+                    .get(r.current.as_str())
+                    .is_some_and(|labels| labels.split('\t').any(|label| label.contains(previous)))
+        });
+        let choice = matches.next()?;
+        (matches.next().is_none()).then_some(&choice.current)
+    }
     fn bypassable_override(&self) -> bool {
         self.overridden.is_some()
             && self.query.len() > 13
@@ -693,8 +728,111 @@ impl SmartGraph {
         self.update();
         Ok(())
     }
+    // A reverse edge is keyed separately so older readers never interpret
+    // the following word as an explicit choice. Share the bounded Bigram
+    // cache, eviction, reset and archive lifecycle with forward edges.
+    fn phrase_context(&self) -> bool {
+        self.use_bigrams && self.learning.bigrams && self.learning.candidate_overrides
+    }
+
+    // Nodes include BOS, readings do not. Never cross punctuation or literals.
+    fn context_window(&self, node: &Node) -> (String, String) {
+        let start = node.start - 1;
+        let end = start + node.span;
+        let mut left = start;
+        let mut right = end;
+        while left > start.saturating_sub(2) && !is_special_query(&self.readings[left - 1]) {
+            left -= 1;
+        }
+        while right < self.len().min(end + 2) && !is_special_query(&self.readings[right]) {
+            right += 1;
+        }
+        (
+            self.readings[left..start].concat(),
+            self.readings[end..right].concat(),
+        )
+    }
+
+    fn context_vote(&self, node: &Node) -> Option<String> {
+        let (left, right) = self.context_window(node);
+        let prefix = format!("!ctx2!{}!", node.query);
+        let mut votes = BTreeMap::new();
+        let mut best = 0;
+        for row in &self.user.bigrams {
+            if !row.qstring.starts_with(&prefix)
+                || !node.unigrams.iter().any(|u| u.current == row.current)
+            {
+                continue;
+            }
+            let Some((l, r)) = row.previous.split_once('!') else {
+                continue;
+            };
+            let strength = usize::from(!left.is_empty() && l == left)
+                + usize::from(!right.is_empty() && r == right);
+            if strength == 0 || strength < best {
+                continue;
+            }
+            if strength > best {
+                votes.clear();
+                best = strength;
+            }
+            *votes.entry(row.current.as_str()).or_insert(0u32) +=
+                row.probability.clamp(0., 1000.) as u32;
+        }
+        let total: u32 = votes.values().sum();
+        votes
+            .into_iter()
+            .find_map(|(value, count)| (count * 2 > total).then(|| value.to_owned()))
+    }
+
+    fn right_choices(&self, path: &GraphPath) -> HashMap<usize, String> {
+        let mut choices = HashMap::new();
+        if !self.phrase_context()
+            || !self
+                .user
+                .bigrams
+                .iter()
+                .any(|r| r.qstring.starts_with("!right:") || r.qstring.starts_with("!ctx2!"))
+        {
+            return choices;
+        }
+        for (i, node) in self.nodes.iter().enumerate() {
+            if node.span < 2 || node.overridden.is_some() || node.unigrams.len() < 2 {
+                continue;
+            }
+            if node.start == 0 || node.end() > self.len() + 1 {
+                continue;
+            }
+            if let Some(choice) = self.context_vote(node) {
+                choices.insert(i, choice);
+                continue;
+            }
+            let Some((next, text, _)) = path
+                .iter()
+                .find(|(j, _, _)| self.nodes[*j].start == node.end())
+            else {
+                continue;
+            };
+            let query = format!("!right:{} {}", node.query, self.nodes[*next].query);
+            if let Some(row) = self.user.bigrams.iter().find(|r| {
+                r.qstring == query
+                    && r.previous == *text
+                    && node.unigrams.iter().any(|u| u.current == r.current)
+            }) {
+                choices.insert(i, row.current.clone());
+            }
+        }
+        choices
+    }
+
     fn update(&mut self) {
-        fn walk(graph: &SmartGraph, at: usize, previous: &str, memo: &mut WalkMemo) -> GraphPath {
+        fn walk(
+            graph: &SmartGraph,
+            at: usize,
+            previous: &str,
+            right: &HashMap<usize, String>,
+            memo: &mut WalkMemo,
+        ) -> GraphPath {
             let key = (at, previous.to_owned());
             if let Some(path) = memo.get(&key) {
                 return path.clone();
@@ -717,8 +855,20 @@ impl SmartGraph {
             let mut best: Option<GraphPath> = None;
             for index in targets {
                 let node = &graph.nodes[index];
-                let (text, score) = node.best(previous, graph.unknown, graph.use_bigrams);
-                let mut tail = walk(graph, node.end(), &text, memo);
+                let (mut text, mut score) = node.best(previous, graph.unknown, graph.use_bigrams);
+                if graph.phrase_context() {
+                    if let Some(choice) = node.domain_choice(previous, &text) {
+                        text = choice.to_owned();
+                    }
+                }
+                // A matching learned predecessor already has ceiling score.
+                if let Some(choice) = right.get(&index) {
+                    if score < graph.maximum_probability {
+                        text.clone_from(choice);
+                        score = graph.maximum_probability;
+                    }
+                }
+                let mut tail = walk(graph, node.end(), &text, right, memo);
                 let total = score + tail.first().map_or(0.0, |entry| entry.2);
                 tail.insert(0, (index, text, total));
                 if best.as_ref().is_none_or(|path| total > path[0].2) {
@@ -729,7 +879,13 @@ impl SmartGraph {
             memo.insert(key, path.clone());
             path
         }
-        self.path = walk(self, 0, "", &mut HashMap::new());
+        let first = walk(self, 0, "", &HashMap::new(), &mut HashMap::new());
+        let right = self.right_choices(&first);
+        self.path = if right.is_empty() {
+            first
+        } else {
+            walk(self, 0, "", &right, &mut HashMap::new())
+        };
     }
     pub fn segments(&self) -> Vec<SmartSegment> {
         self.path
@@ -803,6 +959,28 @@ impl SmartGraph {
                 }
             }
         }
+        // Align the list with the winning phrase at the requested boundary.
+        // Leave single-character and Bigram-only workflows unchanged.
+        if self.phrase_context() && !single_character {
+            for (i, text, _) in &self.path {
+                let n = &self.nodes[*i];
+                if n.span >= 2
+                    && (if cursor_at_end {
+                        n.end() == at
+                    } else {
+                        n.start == at
+                    })
+                {
+                    if let Some(pos) = result
+                        .iter()
+                        .position(|c| c.start + 1 == n.start && c.span == n.span && c.text == *text)
+                    {
+                        result[..=pos].rotate_right(1);
+                    }
+                    break;
+                }
+            }
+        }
         result
     }
     pub fn select(&mut self, candidate: &SmartCandidate) -> bool {
@@ -828,6 +1006,13 @@ impl SmartGraph {
             .unigrams
             .first()
             .map(|row| row.current.clone());
+        // The first row may already be promoted by a prior explicit choice.
+        // Reconfirming it should keep the learned preference, not erase it.
+        let reconfirmed_preference =
+            self.learning.candidate_overrides
+                && self.user.overrides.iter().any(|saved| {
+                    saved.qstring == candidate.query && saved.current == candidate.text
+                });
         for node in &mut self.nodes {
             if node.start <= start && start < node.end() {
                 node.overridden = None;
@@ -836,14 +1021,46 @@ impl SmartGraph {
         self.nodes[index].overridden = Some(candidate.text.clone());
         self.update();
         let eligible = learn && !is_special_query(&candidate.query);
-        if eligible && self.learning.candidate_overrides && !contains_bopomofo(&candidate.text) {
-            if first.as_deref() == Some(candidate.text.as_str()) {
+        let contextual = eligible
+            && self.phrase_context()
+            && candidate.span >= 2
+            && self.nodes[index].unigrams.len() > 1
+            && !contains_bopomofo(&candidate.text);
+        let mut scoped = false;
+        if contextual {
+            let (left, right) = self.context_window(&self.nodes[index]);
+            scoped = !left.is_empty() || !right.is_empty();
+            if scoped {
+                // One row per choice in the existing bounded Bigram cache.
+                // Store a count only in this namespace, never in model rows.
+                let previous = format!("{left}!{right}");
+                let qstring = format!("!ctx2!{}!{previous}!{}", candidate.query, candidate.text);
+                let count = self
+                    .user
+                    .bigrams
+                    .iter()
+                    .find(|row| row.qstring == qstring)
+                    .map_or(0., |row| row.probability);
+                self.remember_bigram(Bigram {
+                    qstring,
+                    previous,
+                    current: candidate.text.clone(),
+                    probability: (count + 1.).min(1000.),
+                });
+            }
+        }
+        if eligible
+            && !scoped
+            && self.learning.candidate_overrides
+            && !contains_bopomofo(&candidate.text)
+        {
+            if first.as_deref() == Some(candidate.text.as_str()) && !reconfirmed_preference {
                 self.remember_override(&candidate.query, None);
             } else {
                 self.remember_override(&candidate.query, Some(&candidate.text));
             }
         }
-        if eligible && self.learning.bigrams && self.use_bigrams {
+        if eligible && !scoped && self.learning.bigrams && self.use_bigrams {
             let previous = self.path.iter().find_map(|(index, text, _)| {
                 let node = &self.nodes[*index];
                 (node.start > 0 && node.end() == start).then(|| (node.query.clone(), text.clone()))
@@ -866,13 +1083,11 @@ impl SmartGraph {
             .path
             .iter()
             .position(|(i, _, _)| self.nodes[*i].start == 1)?;
-        let (target_index, _, score) = self.path[position].clone();
+        let (target_index, text, score) = self.path[position].clone();
         let target = self.nodes[target_index].clone();
-        let text = target.best("", self.unknown, self.use_bigrams).0;
-        if let Some((next_index, _, _)) = self.path.get(position + 1) {
+        if let Some((next_index, chosen, _)) = self.path.get(position + 1) {
             let next = &mut self.nodes[*next_index];
-            let chosen = next.best(&text, self.unknown, self.use_bigrams).0;
-            next.overridden = Some(chosen);
+            next.overridden = Some(chosen.clone());
         }
         let end = target.end();
         self.nodes.retain_mut(|node| {
@@ -1592,6 +1807,53 @@ mod tests {
         }
     }
     #[test]
+    fn joint_context_keeps_votes_across_reloads_and_respects_manual_choices() {
+        let fixture = TestModel::new(
+            &[
+                ("a", "談", -1., 0.),
+                ("b", "市", -5., 0.),
+                ("c", "場", -5., 0.),
+                ("bc", "市場", -2., 0.),
+                ("bc", "市長", -3., 0.),
+                ("d", "行情", -1., 0.),
+                ("e", "選舉", -1., 0.),
+            ],
+            &[],
+            &[],
+        );
+        let db = fixture.open();
+        let mut graph = SmartGraph::new();
+        let mut data = UserSnapshot::default();
+        for (suffix, choice) in [("e", "市長"), ("e", "市長"), ("e", "市場"), ("d", "市場")]
+        {
+            graph.clear();
+            graph.set_user_data(&db, &data, learned_options()).unwrap();
+            for q in ["a", "b", "c", suffix] {
+                insert(&mut graph, &db, q);
+            }
+            let candidate = graph
+                .candidates_at(1, false)
+                .into_iter()
+                .find(|c| c.text == choice)
+                .unwrap();
+            assert!(graph.select(&candidate));
+            assert!(graph.text().contains(choice));
+            data.bigrams = graph.user.bigrams.clone();
+        }
+        assert_eq!(data.bigrams.len(), 3);
+        for (suffix, expected) in [("e", "市長"), ("d", "市場")] {
+            let mut fresh = SmartGraph::new();
+            fresh.set_user_data(&db, &data, learned_options()).unwrap();
+            for q in ["a", "b", "c", suffix] {
+                insert(&mut fresh, &db, q);
+            }
+            assert!(fresh.text().contains(expected));
+            fresh.set_use_bigrams(false);
+            assert!(fresh.text().contains("市場"));
+        }
+    }
+
+    #[test]
     fn cached_preference_keeps_original_scores_and_suppresses_the_alias_node() {
         let fixture = TestModel::new(
             &[
@@ -1623,7 +1885,7 @@ mod tests {
         assert!(graph.drain_user_changes().is_empty());
     }
     #[test]
-    fn explicit_learning_reuses_and_removes_the_current_first_candidate_not_the_formal_first() {
+    fn explicit_learning_reuses_and_retains_the_current_first_candidate_not_the_formal_first() {
         let fixture = TestModel::new(&[("a", "甲", -1., 0.), ("a", "假", -3., 0.)], &[], &[]);
         let db = fixture.open();
         let mut graph = SmartGraph::new();
@@ -1653,16 +1915,18 @@ mod tests {
         let first = graph.candidates_at(0, false)[0].clone();
         assert_eq!(first.text, "假");
         assert!(graph.select(&first));
+        // Reconfirming a learned first candidate retains the preference;
+        // it does not erase it back to the formal model order.
         assert_eq!(
             graph.drain_user_changes(),
             [UserChange::SetOverride {
                 qstring: "a".into(),
-                current: None
+                current: Some("假".into())
             }]
         );
         graph.clear();
         insert(&mut graph, &db, "a");
-        assert_eq!(graph.text(), "甲");
+        assert_eq!(graph.text(), "假");
 
         // Selecting the original formal first while a learned value is first
         // stores that text; it is not treated as removing the preference.

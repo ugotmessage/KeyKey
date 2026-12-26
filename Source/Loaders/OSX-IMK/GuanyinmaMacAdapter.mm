@@ -944,12 +944,38 @@ private:
                 [[phraseFeedback objectForKey:@"added"] boolValue], service));
         std::vector<OVTextBuffer::RangePair> segments;
         if (IsSmart(m_identifier)) {
-            size_t offset = 0;
+            // Candidate spans use reading indices. OVTextBuffer uses code points,
+            // which may differ after a multi-character symbol or literal.
+            NSArray* spans = [m_snapshot objectForKey:@"candidate_spans"];
+            size_t page = [[m_snapshot objectForKey:@"page"] unsignedIntegerValue];
+            size_t pageSize = [[m_snapshot objectForKey:@"page_size"] unsignedIntegerValue];
+            id selected = [m_snapshot objectForKey:@"highlight"];
+            size_t index = page * pageSize + ([selected isKindOfClass:[NSNumber class]] ?
+                [selected unsignedIntegerValue] : 0);
+            size_t target = 0, limit = 0;
+            if (![marked isKindOfClass:[NSDictionary class]] && index < [spans count]
+                && index < [[m_snapshot objectForKey:@"candidates"] count]) {
+                NSDictionary* candidate = [spans objectAtIndex:index];
+                target = [[candidate objectForKey:@"start"] unsignedIntegerValue];
+                limit = target + [[candidate objectForKey:@"span"] unsignedIntegerValue];
+            }
+            size_t offset = 0, first = compositionCount, last = 0;
             for (NSDictionary* segment in [m_snapshot objectForKey:@"segments"]) {
                 size_t length = OVUTF8Helper::SplitStringByCodePoint(UTF8String([segment objectForKey:@"text"])).size();
                 if (length) segments.push_back(OVTextBuffer::RangePair(offset, length));
+                size_t start = [[segment objectForKey:@"start"] unsignedIntegerValue];
+                size_t span = [[segment objectForKey:@"span"] unsignedIntegerValue];
+                if (target < limit && start < limit && target < start + span) {
+                    // Indivisible expansions must be marked as a whole.
+                    size_t begin = length == span && target > start ? target - start : 0;
+                    size_t end = length == span ? std::min(length, limit - start) : length;
+                    first = std::min(first, offset + begin);
+                    last = offset + end;
+                }
                 offset += length;
             }
+            if (first < last && last <= compositionCount)
+                composing->setHighlightMark(OVTextBuffer::RangePair(first, last - first));
         }
         composing->setWordSegments(segments);
         reading->updateDisplay();
