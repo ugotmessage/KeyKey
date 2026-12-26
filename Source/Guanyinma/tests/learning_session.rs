@@ -151,7 +151,7 @@ fn explicit_override_is_reused_in_the_same_session_and_after_reopening() {
 }
 
 #[test]
-fn choosing_the_current_promoted_first_candidate_removes_its_cached_override() {
+fn reconfirming_promoted_first_candidate_preserves_its_cached_override() {
     let profile = Profile::new();
     let mut input = profile.session(InputMethod::Smart, overrides());
     type_keys(&mut input, "g4");
@@ -159,17 +159,20 @@ fn choosing_the_current_promoted_first_candidate_removes_its_cached_override() {
     select_text(&mut input, "事");
     key(&mut input, Key::Return);
     drop(input);
+
     let mut input = profile.session(InputMethod::Smart, overrides());
     assert_eq!(type_keys(&mut input, "g4").composition, "事");
     assert_eq!(&open(&mut input, 0).candidates[..2], ["事", "是"]);
     select_text(&mut input, "事");
-    assert!(input.user_data().unwrap().overrides.is_empty());
+    assert_eq!(input.user_data().unwrap().overrides.len(), 1);
+    assert_eq!(input.user_data().unwrap().overrides[0].current, "事");
     key(&mut input, Key::Return);
     drop(input);
-    let mut input = profile.session(InputMethod::Smart, overrides());
-    assert_eq!(type_keys(&mut input, "g4").composition, "是");
-}
 
+    let mut input = profile.session(InputMethod::Smart, overrides());
+    assert_eq!(type_keys(&mut input, "g4").composition, "事");
+    assert_eq!(&open(&mut input, 0).candidates[..2], ["事", "是"]);
+}
 #[test]
 fn selecting_the_original_model_default_while_promoted_is_another_preference() {
     let profile = Profile::new();
