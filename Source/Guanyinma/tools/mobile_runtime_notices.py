@@ -176,7 +176,7 @@ def package_mobile(root, core, channel, sysroot, metadatas, archives, targets, o
         members_by_target[target] = sorted(observed)
     catalog = Catalog(include_equal_rules=platform == "android")
     repository = [
-        ("keykey", "琦琦輸入法／Guanyinma", "MIT", ["Source/Guanyinma/LICENSE.txt"]),
+        ("keykey", "好好打注音／Guanyinma", "MIT", ["Source/Guanyinma/LICENSE.txt"]),
         ("yahoo", "Yahoo! KeyKey", "BSD-3-Clause", ["LICENSE.txt"]),
         ("formosa", "Formosa／OpenVanilla 衍生程式", "MIT AND BSD-3-Clause", ["Source/Guanyinma/LICENSES/Formosa-OpenVanilla-NOTICES.txt"]),
         ("han-convert", "OpenVanilla 繁簡轉換字表", "BSD-3-Clause", ["LICENSES/OpenVanilla-HanConvert.txt"]),
@@ -262,7 +262,7 @@ def package_mobile(root, core, channel, sysroot, metadatas, archives, targets, o
     data = {"schemaVersion": 1, "components": catalog.components, "licenses": list(catalog.licenses.values())}
     output = output.resolve()
     output.parent.mkdir(parents=True, exist_ok=True)
-    texts = ["琦琦輸入法 " + ("iOS" if platform == "ios" else "Android") + " 授權與致謝\n本產品以 Yahoo! KeyKey 為基礎，但不是 Yahoo 官方產品。\n"]
+    texts = ["好好打注音 " + ("iOS" if platform == "ios" else "Android") + " 授權與致謝\n本產品以 Yahoo! KeyKey 為基礎，但不是 Yahoo 官方產品。\n"]
     for component in catalog.components:
         texts.append(component["name"] + "\n" + component["license"] + "\n" + component["attribution"] +
                      "\n條款：" + ", ".join(component["licenseIDs"]))

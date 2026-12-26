@@ -32,7 +32,7 @@ ShowInstDetails show
 !insertmacro MUI_PAGE_FINISH
 !insertmacro MUI_LANGUAGE "TradChinese"
 !insertmacro MUI_LANGUAGE "English"
-LangString FinishInstructions ${LANG_TRADCHINESE} "台灣、香港、澳門共用一個琦琦入口。首次使用或原本選用舊香港／澳門入口者，請至 Windows 設定 → 時間與語言 → 繁體中文的語言選項 → 新增鍵盤，加入並選用琦琦輸入法。已加入共用入口者不必重加。升級後請登出再登入，載入新版。"
+LangString FinishInstructions ${LANG_TRADCHINESE} "台灣、香港、澳門共用一個好好打注音入口。首次使用或原本選用舊香港／澳門入口者，請至 Windows 設定 → 時間與語言 → 繁體中文的語言選項 → 新增鍵盤，加入並選用好好打注音。已加入共用入口者不必重加。升級後請登出再登入，載入新版。"
 LangString FinishInstructions ${LANG_ENGLISH} "All regions share one KeyKey entry. New users and users of the retired Hong Kong/Macao entries: add and select KeyKey in Windows Settings > Time & language > Language options > Add a keyboard. Existing shared-entry users need not add it again. After upgrading, sign out and back in."
 
 Function .onInit

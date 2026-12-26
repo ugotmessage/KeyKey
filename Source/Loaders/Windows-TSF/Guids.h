@@ -29,7 +29,7 @@ inline constexpr GUID kSymbolShortcutGuid = {
 inline constexpr LANGID kTraditionalChineseLangId = 0x0404;
 inline constexpr LANGID kHongKongLangId = 0x0c04;
 inline constexpr LANGID kMacaoLangId = 0x1404;
-inline constexpr wchar_t kTextServiceDescription[] = L"琦琦輸入法";
+inline constexpr wchar_t kTextServiceDescription[] = L"好好打注音";
 inline constexpr wchar_t kThreadingModel[] = L"Apartment";
 
 }  // namespace KeyKey::WindowsTsf

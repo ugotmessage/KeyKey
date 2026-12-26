@@ -25,7 +25,7 @@ import update_notify as updates
 def main():
     processes = []
     information_pid = None
-    title = "琦琦輸入法 — 關於與更新"
+    title = "好好打注音 — 關於與更新"
     with tempfile.TemporaryDirectory(prefix="keykey-update-install-") as directory:
         root = Path(directory)
         os.environ.update(XDG_CONFIG_HOME=str(root / "config"),
@@ -114,7 +114,7 @@ def main():
             information_pid = reply.unpack()[0]
             subprocess.run([shutil.which("keykey-about")], check=True, timeout=5)
             wait_for_state(wait_for_node(window, "page tab", "關於"), pyatspi.STATE_SELECTED, True)
-            wait_for_node(window, "label", "琦琦輸入法")
+            wait_for_node(window, "label", "好好打注音")
             artifacts = os.environ.get("KEYKEY_SETTINGS_ARTIFACT_DIR")
             if artifacts:
                 Path(artifacts).mkdir(parents=True, exist_ok=True)

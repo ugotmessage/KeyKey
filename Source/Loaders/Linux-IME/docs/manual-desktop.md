@@ -63,7 +63,7 @@ Source/Loaders/Linux-IME/tools/manual-desktop/session-command.sh fcitx5-remote -
 最後一行須得到 `chichi77-keykey-bopomofo`。不要讓使用者反覆按 `Shift+Space`：
 Windows 輸入法可能攔走按鍵，而且 KeyKey 的 `Shift+Space` 是全半形切換。
 若 Windows 的本機組字攔住普通按鍵，請先將 Windows 端切到英文，再由 Linux
-琦琦注音處理實體鍵。不要擅自修改 Windows 全域輸入法設定。
+好好打注音處理實體鍵。不要擅自修改 Windows 全域輸入法設定。
 
 可用同一入口開 Fcitx 設定工具或執行 X11 診斷。不要直接沿用 WSLg 原 session 的
 `DBUS_SESSION_BUS_ADDRESS`，否則指令可能顯示成功，實際卻切到另一個桌面。

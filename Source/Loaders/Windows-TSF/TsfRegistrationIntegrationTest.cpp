@@ -138,7 +138,7 @@ int wmain(int argc, wchar_t** argv) {
         std::cout<<"PASS fresh native registration creates only Taiwan\n";
         for (auto language : {kHongKongLangId,kMacaoLangId}) {
             const GUID& guid=language==kHongKongLangId?kHongKongProfileGuid:kMacaoProfileGuid;
-            Success(profiles->RegisterProfile(kTextServiceClsid,language,guid,L"琦琦輸入法",5,dll.c_str(),static_cast<ULONG>(dll.size()),0,nullptr,0,FALSE,0),"seed legacy");
+            Success(profiles->RegisterProfile(kTextServiceClsid,language,guid,L"好好打注音",5,dll.c_str(),static_cast<ULONG>(dll.size()),0,nullptr,0,FALSE,0),"seed legacy");
         }
         Success(registration(&stage),"upgrade native registration");
         Success(retire(&mask),"remove unused regional profiles"); Check(mask==0x1f01,"unused regional profiles must disappear");
@@ -147,7 +147,7 @@ int wmain(int argc, wchar_t** argv) {
         UserSelection(shared);
         for (auto language : {kHongKongLangId,kMacaoLangId}) {
             const GUID& guid=language==kHongKongLangId?kHongKongProfileGuid:kMacaoProfileGuid;
-            Success(profiles->RegisterProfile(kTextServiceClsid,language,guid,L"琦琦輸入法",5,dll.c_str(),static_cast<ULONG>(dll.size()),0,nullptr,0,TRUE,0),"seed enabled legacy");
+            Success(profiles->RegisterProfile(kTextServiceClsid,language,guid,L"好好打注音",5,dll.c_str(),static_cast<ULONG>(dll.size()),0,nullptr,0,TRUE,0),"seed enabled legacy");
             UserSelection(ProfilePath(language,guid));
         }
         Success(retire(&mask),"retire selected regional entries"); Check(mask==0x1f01,"only the shared entry must remain");

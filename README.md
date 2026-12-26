@@ -1,4 +1,4 @@
-# 琦琦輸入法 / chichi77 KeyKey [Web](https://polobread.github.io/KeyKeyWeb/)
+# 好好打注音 / chichi77 KeyKey [Web](https://polobread.github.io/KeyKeyWeb/)
 
 正式支援 **Windows、macOS、iOS、Android、Linux 與 FreeBSD 六大平台**。
 六平台產品原始碼版號為 **1.5.7**。版本變更見 [1.5.7 更新紀錄](CHANGELOG.md#157) 與 [1.5.6 更新紀錄](CHANGELOG.md#156)。好打注音可開啟「省略聲調」，Android 與 iOS 支援倚天和倚天 26 鍵。下載桌面正式版請查 [已發布版本](https://github.com/polobread/KeyKey/releases)，手機版以各商店列出的版本為準。
@@ -11,17 +11,17 @@ macOS、Windows 與 Ubuntu 24.04 安裝包由 GitHub Release 提供；FreeBSD �
 
 ## 感謝媒體報導及推薦
 
-感謝媒體與創作者介紹、推薦琦琦輸入法：
+感謝媒體與創作者介紹、推薦好好打注音：
 
 - [媒體報導](https://free.com.tw/chichi-keykey/)
 - [KOL 推薦](https://www.facebook.com/ahui3c/posts/pfbid0KXPpXcS8fT6wxGveuJU6zCGbjKsbPw7GfiCaHdqQaRVrDt61uHAwDLjp9Xrn99Bbl)
 
 ## 開發初衷
 
-開發琦琦輸入法，是因為我很懷念 Windows 上的微軟「ㄅ半」，以及 macOS 上的
+開發好好打注音，是因為我很懷念 Windows 上的微軟「ㄅ半」，以及 macOS 上的
 Yahoo! KeyKey。這兩套輸入法後來都沒有持續維護；Android 與 iOS 即使接上實體鍵盤，
 也很難沿用「ㄅ半」養成的注音輸入肌肉記憶。因此，我利用自己閒置的生成式 AI 額度，
-著手把琦琦輸入法做成跨平台輸入法，希望大家換到不同裝置時，仍能盡量維持熟悉的
+著手把好好打注音做成跨平台輸入法，希望大家換到不同裝置時，仍能盡量維持熟悉的
 按鍵配置與操作習慣，在 macOS、Windows、Linux、FreeBSD、Android 與 iOS 上快樂地輸入注音。這就是
 這個專案的初衷。
 
@@ -33,7 +33,7 @@ Android 與 iOS 版透過 Google Play 與 App Store 的官方流程發行，並�
 功能的一次性支持方案；希望免費使用的朋友，仍可 fork 本專案，拉回自己的電腦自行編譯
 安裝。macOS、Windows 與 Ubuntu 24.04 安裝包則由 GitHub Release 提供。
 
-琦琦輸入法是 Yahoo! KeyKey 開放原始碼的現代化分支，支援 macOS、Windows、
+好好打注音是 Yahoo! KeyKey 開放原始碼的現代化分支，支援 macOS、Windows、
 Android、iOS、Ubuntu Desktop 24.04 LTS 的 Linux 原生版與 FreeBSD。
 
 Linux 原生版針對 Ubuntu Desktop 24.04、GNOME Shell 46、Fcitx 5、amd64，包含預設的
@@ -85,7 +85,7 @@ Guanyinma 以 Rust 實作，讓 Windows、macOS、iOS、Android、Linux 與 Free
 應用程式使用；x86 套件供 32 位元 Windows 使用。升級後須登出再登入，讓工作列載入新版輸入法。
 
 iOS 不允許第三方 keyboard extension 接管 USB／藍牙鍵盤，因此無法在備忘錄、LINE 或
-Safari 中提供系統級實體鍵盤注音。琦琦容器 App 另附「實體鍵盤編輯器」：在 App 前景
+Safari 中提供系統級實體鍵盤注音。好好打注音容器 App 另附「實體鍵盤編輯器」：在 App 前景
 使用同一套注音引擎與直排候選完成文字；好打注音可選 `12345678`、`asdfghjk`、`asdfzxcv` 三組選字按鍵，再以複製或 iOS 分享面板送到其他 App。
 
 ## 下載與發行

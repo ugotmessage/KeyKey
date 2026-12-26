@@ -1,8 +1,8 @@
 # Linux／Ubuntu 安裝與使用指南
 
-琦琦輸入法在 Ubuntu 透過 Fcitx 5 提供好打注音、傳統注音、倉頡與簡易。完成最新版套件安裝後，啟用 Fcitx、加入琦琦，再開啟文字 App 試打。
+好好打注音在 Ubuntu 透過 Fcitx 5 提供好打注音、傳統注音、倉頡與簡易。完成最新版套件安裝後，啟用 Fcitx、加入好好打注音，再開啟文字 App 試打。
 
-本頁帶你依序完成 **下載五檔 → 校驗安裝 → 啟用並重啟 → 加入琦琦 → 第一次選字**。[設定導覽](#設定導覽)介紹最新版的設定與「省略聲調」。自行編譯另見 [Linux `./configure` 編譯安裝指南](LINUX_CONFIGURE_INSTALL.md)。
+本頁帶你依序完成 **下載五檔 → 校驗安裝 → 啟用並重啟 → 加入好好打注音 → 第一次選字**。[設定導覽](#設定導覽)介紹最新版的設定與「省略聲調」。自行編譯另見 [Linux `./configure` 編譯安裝指南](LINUX_CONFIGURE_INSTALL.md)。
 
 ## 新核心升級準備
 
@@ -52,9 +52,9 @@ sudo apt install \
   fcitx5-config-qt im-config
 ```
 
-安裝後執行 `dpkg-query -W chichi77-keykey-data fcitx5-chichi77-keykey gnome-shell-extension-keykey-kimpanel`，確認已安裝版本與各自下載檔相同。輸入法與資料套件的版本應一致，面板沿用自己的版號。也可從應用程式選單開啟琦琦輸入法的關於頁，核對產品版本。
+安裝後執行 `dpkg-query -W chichi77-keykey-data fcitx5-chichi77-keykey gnome-shell-extension-keykey-kimpanel`，確認已安裝版本與各自下載檔相同。輸入法與資料套件的版本應一致，面板沿用自己的版號。也可從應用程式選單開啟好好打注音的關於頁，核對產品版本。
 
-![琦琦輸入法關於頁可核對已安裝版本](docs/images/keykey-linux-v151-about.png)
+![好好打注音關於頁可核對已安裝版本](docs/images/keykey-linux-v151-about.png)
 
 **不必另外安裝 SQLite。** 輸入法套件依賴執行期的 `libsqlite3-0`，上面的 `apt install` 會一併處理。`libsqlite3-dev` 只供[從原始碼編譯](LINUX_CONFIGURE_INSTALL.md)使用；一般安裝 `.deb` 不需要它，也不需要 `sqlite3` 命令列程式。
 
@@ -82,17 +82,17 @@ keykey-gnome-panel status
 上圖為 GNOME Wayland 工作階段，重啟並登入後面板仍為 `ACTIVE`。
 
 
-## 4. 加入琦琦注音並設定模式
+## 4. 加入好好打注音並設定模式
 
-從「顯示應用程式」開啟 **Fcitx 5 Configuration**，或執行 `fcitx5-config-qt`。在「輸入法」頁取消 **Only Show Current Language／只顯示目前語言**。繁體中文介面搜尋 **琦琦**，英文介面搜尋 **KeyKey**，將 **琦琦注音（chichi77 KeyKey Bopomofo）** 加入目前使用清單。
+從「顯示應用程式」開啟 **Fcitx 5 Configuration**，或執行 `fcitx5-config-qt`。在「輸入法」頁取消 **Only Show Current Language／只顯示目前語言**。繁體中文介面搜尋 **好好打注音**，英文介面搜尋 **KeyKey**，將 **好好打注音（chichi77 KeyKey Bopomofo）** 加入目前使用清單。
 
 ![Fcitx 搜尋畫面，右側顯示 Bopomofo、Cangjie 與 Simplex 三個可加入項目](docs/images/keykey-linux-v137-lnx05a-search-ubuntu2404-wayland.png)
 
 選取右側的 Bopomofo，再按中間的 **←** 加入。搜尋時這版工具會隱藏語言篩選列；先清空搜尋欄即可找到該選項。
 
-加入後，確認左側清單出現 **琦琦注音**。若也要用倉頡或簡易，再分別加入 **琦琦倉頡**、**琦琦簡易**，並保留英文鍵盤供切換。
+加入後，確認左側清單出現 **好好打注音**。若也要用倉頡或簡易，再分別加入 **好好打倉頡**、**好好打簡易**，並保留英文鍵盤供切換。
 
-![Fcitx 目前清單，包含英文鍵盤、琦琦注音、琦琦倉頡與琦琦簡易](docs/images/keykey-linux-v151-fcitx-current-list.png)
+![Fcitx 目前清單，包含英文鍵盤、好好打注音、好好打倉頡與好好打簡易](docs/images/keykey-linux-v151-fcitx-current-list.png)
 
 左側出現項目表示已加入；已加入的項目不會重複出現在右側可用清單。完成後按 **Apply／套用**儲存。
 
@@ -108,13 +108,13 @@ keykey-gnome-panel status
 
 ## 5. 試打與基本操作
 
-開啟 **文字編輯器（琦琦注音）**，新增空白文件並點選文字區。此啟動器讓 GNOME 文字編輯器使用 Fcitx 的輸入路徑；若找不到，先確認已安裝 GNOME 文字編輯器，也可在其他一般文字欄位試打。
+開啟 **文字編輯器（好好打注音）**，新增空白文件並點選文字區。此啟動器讓 GNOME 文字編輯器使用 Fcitx 的輸入路徑；若找不到，先確認已安裝 GNOME 文字編輯器，也可在其他一般文字欄位試打。
 
-從桌面右上角的 Fcitx 選單選 **琦琦注音（chichi77 KeyKey Bopomofo）**。按 **Ctrl + Space** 可以在 Fcitx 的英文鍵盤和琦琦注音間切換。快捷鍵若已自行更改，以 Fcitx 5 Configuration 的「全域選項」為準。
+從桌面右上角的 Fcitx 選單選 **好好打注音（chichi77 KeyKey Bopomofo）**。按 **Ctrl + Space** 可以在 Fcitx 的英文鍵盤和好好打注音間切換。快捷鍵若已自行更改，以 Fcitx 5 Configuration 的「全域選項」為準。
 
 ![GNOME Fcitx 選單顯示目前使用 chichi77 KeyKey Bopomofo](docs/images/keykey-linux-v137-lnx06a-selected-ubuntu2404-wayland.png)
 
-![點選目前名稱後展開英文鍵盤及琦琦三種輸入法](docs/images/keykey-linux-v137-lnx06a-input-list-ubuntu2404-wayland.png)
+![點選目前名稱後展開英文鍵盤及好好打注音三種輸入法](docs/images/keykey-linux-v137-lnx06a-input-list-ubuntu2404-wayland.png)
 
 兩張切換圖沿用既有的 GNOME Wayland 實拍。第一張顯示目前使用 Bopomofo，點選名稱可展開第二張的切換清單。
 
@@ -126,7 +126,7 @@ keykey-gnome-panel status
 
 ### 輸入兩行文字，保留組字
 
-先輸入「**琦琦輸入法**」，按 Enter 確認，再按 Enter 換行。第二行輸入「**請假要去哪裡玩呢去海邊**」，先保留組字。一聲讀音以空白完成，其他聲調用聲調鍵。有底線的部分仍可回頭改字。以下長句流程沿用既有的 GNOME Wayland 實拍。
+先輸入「**好好打注音**」，按 Enter 確認，再按 Enter 換行。第二行輸入「**請假要去哪裡玩呢去海邊**」，先保留組字。一聲讀音以空白完成，其他聲調用聲調鍵。有底線的部分仍可回頭改字。以下長句流程沿用既有的 GNOME Wayland 實拍。
 
 ![文字編輯器的兩行指定文字，第一行已確認，第二行仍保留部分組字](docs/images/keykey-linux-v137-lnx06b-composition-ubuntu2404-wayland.png)
 
@@ -160,7 +160,7 @@ keykey-gnome-panel status
 
 ### 倉頡打到「竹大」，就能提前選「喬」
 
-從琦琦設定開啟 **倉頡設定…**，勾選 **即時候選**及 **未打完也能選字**，依視窗提示儲存。桌面版這兩項預設關閉，即時候選與錯碼清除互斥。
+從好好打注音設定開啟 **倉頡設定…**，勾選 **即時候選**及 **未打完也能選字**，依視窗提示儲存。桌面版這兩項預設關閉，即時候選與錯碼清除互斥。
 
 ![Linux 倉頡工具的即時候選及未打完也能選字均已勾選](docs/images/keykey-linux-v137-lnx09a-cangjie-settings-ubuntu2404-wayland.png)
 
@@ -176,8 +176,8 @@ keykey-gnome-panel status
 
 | 按鍵 | 用法 |
 | --- | --- |
-| **Ctrl + Space** | 切換 Fcitx 的英文鍵盤與琦琦注音。 |
-| `Ctrl + \` 或短按 **Shift** | 已選琦琦注音時，切換其中文／英文模式；`Ctrl + \` 可在設定中關閉。 |
+| **Ctrl + Space** | 切換 Fcitx 的英文鍵盤與好好打注音。 |
+| `Ctrl + \` 或短按 **Shift** | 已選好好打注音時，切換其中文／英文模式；`Ctrl + \` 可在設定中關閉。 |
 | **Shift + Space** | 切換半形與全形。 |
 | **↓** | 好打注音組字時，開啟目前選字目標的候選。 |
 | **1–9**、滑鼠或方向鍵後按 **Enter** | 選取候選字；選字後可繼續組字。 |
@@ -185,7 +185,7 @@ keykey-gnome-panel status
 | **Enter** | 候選窗開啟時選字；好打注音沒有候選窗時送出整段組字。 |
 | **Ctrl + 0** | 開啟符號候選清單。 |
 
-已選琦琦注音卻仍直接輸出英文字母時，按 `Ctrl + \` 或短按 **Shift** 切回中文；這和 **Ctrl + Space** 切換 Fcitx 輸入法是兩種不同操作。
+已選好好打注音卻仍直接輸出英文字母時，按 `Ctrl + \` 或短按 **Shift** 切回中文；這和 **Ctrl + Space** 切換 Fcitx 輸入法是兩種不同操作。
 
 好打注音會在目前 Linux 使用者的資料目錄保存自訂詞和選字學習紀錄。進階使用者可用 `keykey-smart-phrases list` 查看自訂詞，或執行 `man keykey-smart-phrases` 查看新增、移除與重設學習紀錄的指令。
 
@@ -197,17 +197,17 @@ keykey-gnome-panel status
 
 ![GNOME Terminal 中實際注音組字並開啟法的候選](docs/images/keykey-linux-v137-lnx11-terminal-candidate-ubuntu2404-wayland.png)
 
-另一宿主為 **GNOME Terminal／GTK 3／Wayland**，使用登入環境的 `GTK_IM_MODULE=fcitx`。圖中「琦琦輸入法」仍在組字，「法」候選第 1 項反白；`#` 是終端機註解前綴。
+另一宿主為 **GNOME Terminal／GTK 3／Wayland**，使用登入環境的 `GTK_IM_MODULE=fcitx`。圖中「好好打注音」仍在組字，「法」候選第 1 項反白；`#` 是終端機註解前綴。
 
 
 - 在 Fcitx 5 Configuration 的 Bopomofo 設定頁可切換好打／傳統注音、五種鍵盤布局、直／橫式候選、繁轉簡與關聯詞庫。候選窗字體和外觀也受 Fcitx／GNOME 主題影響。
-- GNOME 文字編輯器 46 的一般啟動方式，在某些 Wayland 輸入路徑可能無法啟用 Fcitx；可改用套件附的 **文字編輯器（琦琦注音）** 啟動器。其他 GTK App 遇到相同情況時，可用 `keykey-fcitx-app 程式名稱` 啟動。
+- GNOME 文字編輯器 46 的一般啟動方式，在某些 Wayland 輸入路徑可能無法啟用 Fcitx；可改用套件附的 **文字編輯器（好好打注音）** 啟動器。其他 GTK App 遇到相同情況時，可用 `keykey-fcitx-app 程式名稱` 啟動。
 - 切換輸入法或中英文模式時，好打注音會先完成可辨識的讀音並送出目前的組字文字。尚未完成的讀音會以原始按鍵保留。
 - 實體雙螢幕、熱插拔、所有 GNOME 主題與所有 App 尚未逐一驗證；若遇到問題，請記下環境與重現步驟。
 
 ## 設定導覽
 
-以下介紹最新版的設定。從 Fcitx 清單選琦琦輸入法並按設定齒輪，可在同一個長頁中調整各分組；改好後按 **OK／確定**或 **Apply／套用**儲存。若當下仍有組字，先完成或取消，再試新的設定。
+以下介紹最新版的設定。從 Fcitx 清單選好好打注音並按設定齒輪，可在同一個長頁中調整各分組；改好後按 **OK／確定**或 **Apply／套用**儲存。若當下仍有組字，先完成或取消，再試新的設定。
 
 ### 一般設定
 
@@ -254,17 +254,17 @@ keykey-gnome-panel status
 | 情況 | 先檢查 |
 | --- | --- |
 | `sha256sum` 顯示 `FAILED` | 停止安裝，確認五個檔案都來自同一版正式發布頁，重新下載失敗的檔案。 |
-| Fcitx 清單找不到琦琦注音 | 確認三個 `.deb` 已安裝、取消語言篩選，重新登入後再開設定工具。 |
+| Fcitx 清單找不到好好打注音 | 確認三個 `.deb` 已安裝、取消語言篩選，重新登入後再開設定工具。 |
 | 找得到輸入法，但打字只有英文 | 確認選到 Bopomofo，按 `Ctrl + \` 切回中文；第一聲讀音後按 **Space** 完成音節。 |
-| 只有「文字編輯器（琦琦注音）」可用，Firefox 或終端機只輸出英文 | 重新啟動 Ubuntu 後再開啟這些 App。執行 `printenv GTK_IM_MODULE QT_IM_MODULE XMODIFIERS`，三行應依序為 `fcitx`、`fcitx`、`@im=fcitx`；若仍是 `ibus`，重新執行 `im-config` 選 **fcitx5** 並重啟。 |
+| 只有「文字編輯器（好好打注音）」可用，Firefox 或終端機只輸出英文 | 重新啟動 Ubuntu 後再開啟這些 App。執行 `printenv GTK_IM_MODULE QT_IM_MODULE XMODIFIERS`，三行應依序為 `fcitx`、`fcitx`、`@im=fcitx`；若仍是 `ibus`，重新執行 `im-config` 選 **fcitx5** 並重啟。 |
 | 候選窗位置或滑鼠操作異常 | 執行 `keykey-gnome-panel status`，確認 `State: ACTIVE`；若曾自行安裝同名 GNOME 擴充，檢查是否存在重複版本。 |
-| 只有 GNOME 文字編輯器無法輸入 | 用 **文字編輯器（琦琦注音）** 啟動器重試，並到其他文字欄位比較。 |
+| 只有 GNOME 文字編輯器無法輸入 | 用 **文字編輯器（好好打注音）** 啟動器重試，並到其他文字欄位比較。 |
 
 仍無法使用時，請記下 Ubuntu 版本、`dpkg --print-architecture` 的輸出、安裝檔名、`keykey-gnome-panel status` 的結果，以及無法輸入的 App 和文字欄位。
 
 ## 移除
 
-先在 Fcitx 5 Configuration 的目前使用清單移除琦琦注音，再執行：
+先在 Fcitx 5 Configuration 的目前使用清單移除好好打注音，再執行：
 
 ```sh
 keykey-gnome-panel disable

@@ -350,7 +350,7 @@ final class SettingsPanel: UIView {
         toggle.addTarget(self, action: #selector(simplifiedOutputChanged(_:)), for: .valueChanged)
         let help = helpButton(
             title: title,
-            message: "開啟後，接下來送出的文字會轉成簡體，組字和候選仍顯示繁體。這裡的選擇會保存在鍵盤。要套用 App 的虛擬鍵盤設定，請到琦琦 App 首頁 →「虛擬鍵盤調整設定」，按最上方的「套用到鍵盤」。實體鍵盤設定及上下緣高度維持原狀。",
+            message: "開啟後，接下來送出的文字會轉成簡體，組字和候選仍顯示繁體。這裡的選擇會保存在鍵盤。要套用 App 的虛擬鍵盤設定，請到好好打注音 App 首頁 →「虛擬鍵盤調整設定」，按最上方的「套用到鍵盤」。實體鍵盤設定及上下緣高度維持原狀。",
             identifier: "simplified-chinese-output"
         )
         return helpRow(label, control: toggle, help: help)

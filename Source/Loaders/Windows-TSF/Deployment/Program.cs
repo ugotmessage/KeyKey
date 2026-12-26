@@ -17,9 +17,9 @@ internal static class Program
     {
         if (!quiet && operation is "uninstall" or "cleanup")
             MessageBox(IntPtr.Zero, code == 3010
-                ? "琦琦輸入法已解除安裝。\n\n部分程式檔案仍在使用中，Windows 已接受於重新開機時刪除的排程。請儲存工作後重新開機，不需要再次解除安裝。\n\n個人設定、自訂詞及學習資料保留。\n\nKeyKey is uninstalled. Restart Windows to delete in-use files. No second uninstall is needed. Personal data is kept."
-                : "琦琦輸入法已移除，檔案清理已完成；不需要再次解除安裝。\n個人設定、自訂詞及學習資料保留。\n\nKeyKey removal and file cleanup are complete. Personal data was kept.",
-                code == 3010 ? "琦琦輸入法：請重新開機完成移除" : "琦琦輸入法：移除完成", 0x40);
+                ? "好好打注音已解除安裝。\n\n部分程式檔案仍在使用中，Windows 已接受於重新開機時刪除的排程。請儲存工作後重新開機，不需要再次解除安裝。\n\n個人設定、自訂詞及學習資料保留。\n\nKeyKey is uninstalled. Restart Windows to delete in-use files. No second uninstall is needed. Personal data is kept."
+                : "好好打注音已移除，檔案清理已完成；不需要再次解除安裝。\n個人設定、自訂詞及學習資料保留。\n\nKeyKey removal and file cleanup are complete. Personal data was kept.",
+                code == 3010 ? "好好打注音：請重新開機完成移除" : "好好打注音：移除完成", 0x40);
         return code;
     }
     private static void Report(string message)

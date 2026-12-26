@@ -27,7 +27,7 @@ def create_panel(version):
     except GLib.Error:
         pass
     title = Gtk.Label()
-    title.set_markup('<span size="x-large" weight="bold">琦琦輸入法</span>')
+    title.set_markup('<span size="x-large" weight="bold">好好打注音</span>')
     box.pack_start(title, False, False, 0)
     box.pack_start(Gtk.Label(label=f"版本 {version}", selectable=True), False, False, 0)
     links = Gtk.Box(spacing=16, halign=Gtk.Align.CENTER)
@@ -87,7 +87,7 @@ class Application(Gtk.Application):
             self.window.present()
             return
         self.window = Gtk.ApplicationWindow(application=self)
-        self.window.set_title("琦琦輸入法 — 關於與更新")
+        self.window.set_title("好好打注音 — 關於與更新")
         self.window.set_default_size(620, 650)
         self.window.connect("destroy", self.window_closed)
         self.notebook = Gtk.Notebook()

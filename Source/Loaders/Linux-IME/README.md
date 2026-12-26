@@ -48,7 +48,7 @@ vertical/horizontal layout hint.
 
 The **自訂詞…** entry opens the GTK phrase editor, which supports add, edit,
 delete, model reading suggestions, learning reset, and Guanyinma JSON backup and
-import. The **關於琦琦輸入法 — 版本 …** and **檢查更新** entries open the
+import. The **關於好好打注音 — 版本 …** and **檢查更新** entries open the
 shared About/Updates window. See [update notifications](docs/update-notifications.md)
 for the Linux/FreeBSD feed and ports integration.
 
@@ -137,7 +137,7 @@ this private user-data path. The packaged model remains read-only.
 
 ```sh
 keykey-smart-phrases list
-keykey-smart-phrases readings 琦琦
+keykey-smart-phrases readings 好好打注音
 keykey-smart-phrases add 詞語 'ㄘˊ ㄩˇ'
 keykey-smart-phrases remove 詞語 'ㄘˊ ㄩˇ'
 keykey-smart-phrases reset-learning

@@ -1,8 +1,8 @@
-# 琦琦輸入法商店圖準備
+# 好好打注音商店圖準備
 
 2026-09-26 選定 **A 版**：延續深紫色版面。主軸是好打注音，並保留傳統注音與接上實體鍵盤各自的介紹。Apple 圖只呈現 iPhone／iPad 的使用方式；Google Play 第五張介紹 Android、iOS、macOS、Windows、Linux 五平台。
 
-本次 Google Play／App Store 發布版本統一為 `1.5.0`，實際上架狀態另於各商店核對；下方素材包含 1.3.0 與 1.3.2 的實拍來源，素材版號不代表最新 App 版號。Google Play A 版主視覺已改為「琦琦輸入法」；iPhone／iPad 的第三張實體鍵盤與第四張設定頁使用 1.3.2 Release 模擬器，第四張文案為「好打注音・傳統注音／倉頡・簡易，隨你切換」。以下保留真實來源版本，不將舊圖片標成新版重拍。
+本次 Google Play／App Store 發布版本統一為 `1.5.0`，實際上架狀態另於各商店核對；下方素材包含 1.3.0 與 1.3.2 的實拍來源，素材版號不代表最新 App 版號。Google Play A 版主視覺已改為「好好打注音」；iPhone／iPad 的第三張實體鍵盤與第四張設定頁使用 1.3.2 Release 模擬器，第四張文案為「好打注音・傳統注音／倉頡・簡易，隨你切換」。以下保留真實來源版本，不將舊圖片標成新版重拍。
 
 ## 1.5.0 上架準備
 
@@ -27,11 +27,11 @@ PNG 均為無 alpha 的 RGB 畫面。App Store Connect 的 iPhone 中型顯示�
 ## 截圖來源
 
 - iPhone 好打注音沿用 `docs/images/keykey-ios-v130-smart-typing.png`，傳統注音沿用 `Sources/ios-notes-qi.png`；實體鍵盤與設定頁使用 1.3.2 Release 模擬器實拍 `Sources/ios-iphone-v132-hardware-editor.png`、`ios-iphone-v132-settings.png`。
-- iPad 好打注音沿用 `Sources/ios-ipad-v130-smart-full.png`，傳統注音沿用 `Sources/ios-ipad-notes-qi.png`；實體鍵盤與設定頁使用 1.3.2 Release 模擬器實拍 `Sources/ios-ipad-v132-hardware-editor.png`、`ios-ipad-v132-settings.png`，設定頁可見「琦琦輸入法」及 1.3.2 版號。
+- iPad 好打注音沿用 `Sources/ios-ipad-v130-smart-full.png`，傳統注音沿用 `Sources/ios-ipad-notes-qi.png`；實體鍵盤與設定頁使用 1.3.2 Release 模擬器實拍 `Sources/ios-ipad-v132-hardware-editor.png`、`ios-ipad-v132-settings.png`，設定頁可見「好好打注音」及 1.3.2 版號。
 - Android 好打注音：新拍的 Android 模擬器畫面 `Sources/android-v130-smart-full.png` 與 `android-v130-smart-middle-candidate.png`；傳統注音、實體鍵盤沿用先前實拍的 `android-phone-touch-portrait.png` 與 `android-notes-floating-qi.png`。
 - 五平台圖：Android、iOS 使用上述好打注音實拍；macOS、Linux 使用 `docs/images/keykey-macos-v130-candidates.png`、`keykey-linux-v130-smart-candidates.png`；Windows 使用 `Sources/chichi-windows.png`。Linux 格不再標「開發中」。
 
-來源截圖保留真實鍵盤與候選畫面，沒有後製候選字。iOS 的一般鍵盤 extension 不接收實體鍵盤事件；實體鍵盤頁呈現的是琦琦 App 前景的編輯器，完成後可複製或分享。Android 的實體鍵盤頁則呈現跟隨游標的浮動候選窗。
+來源截圖保留真實鍵盤與候選畫面，沒有後製候選字。iOS 的一般鍵盤 extension 不接收實體鍵盤事件；實體鍵盤頁呈現的是好好打注音 App 前景的編輯器，完成後可複製或分享。Android 的實體鍵盤頁則呈現跟隨游標的浮動候選窗。
 
 ## 重新產圖
 
@@ -68,7 +68,7 @@ archive 的圖示及安裝後主畫面，不能以原始碼圖示替代已上架
 
 ## 行動版改名
 
-Android 與 iOS 的 App／系統鍵盤名稱統一為「琦琦輸入法」。商店圖產生器及
+Android 與 iOS 的 App／系統鍵盤名稱統一為「好好打注音」。商店圖產生器及
 Google Play 主視覺的品牌文字同步更新；iPhone／iPad 第三、第四張已更新為 1.3.2 的實體鍵盤編輯器與設定頁；第四張介紹好打注音、傳統注音、倉頡與簡易四種輸入方式；第一、第二張保留原始畫面。
 上架時須同步更新 Google Play 與 App Store 的名稱及使用新版介面截圖。
 
@@ -83,8 +83,8 @@ Duo 圖組獨立放在 `AppStore/iPhone-Duo-2007x2853/01.png`～`05.png`，尺�
 | 01 | `ios-duo-v150-split.png` | 內螢幕橫式，Safari 本機輸入頁中的分離鍵盤 |
 | 02 | `ios-duo-v150-smart.png` | 內螢幕直式，Safari 本機輸入頁中的好打注音連續組句 |
 | 03 | `ios-duo-v150-traditional.png` | 內螢幕直式，Safari 本機輸入頁中的傳統注音候選與鍵位 |
-| 04 | `ios-duo-v150-hardware-editor.png` | 內螢幕直式，琦琦 App 實體鍵盤編輯器，連接模擬器 Generic Keyboard |
-| 05 | `ios-duo-v150-settings.png` | 內螢幕直式，琦琦 App 設定中的四種輸入法與版面選項 |
+| 04 | `ios-duo-v150-hardware-editor.png` | 內螢幕直式，好好打注音 App 實體鍵盤編輯器，連接模擬器 Generic Keyboard |
+| 05 | `ios-duo-v150-settings.png` | 內螢幕直式，好好打注音 App 設定中的四種輸入法與版面選項 |
 
 上述候選文字與組字均為實際輸入畫面，未後製候選內容。
 

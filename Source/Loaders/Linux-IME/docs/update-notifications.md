@@ -129,7 +129,7 @@ button, manually check, open the upstream page, enable/disable periodic checks,
 log out/in and verify the notification action. Confirm no Linux package is
 installed and a ports/pkg revision suffix does not affect the upstream comparison:
 the compiled product version, not `1.3.1_1`, is the notification's current version.
-Also open **關於琦琦輸入法…** from Fcitx settings and the applications menu;
+Also open **關於好好打注音…** from Fcitx settings and the applications menu;
 confirm the installed version, full scrollable motivation text, icon, and both
 official links are available.
 

@@ -1,6 +1,6 @@
-# FreeBSD 琦琦輸入法安裝與使用指南
+# FreeBSD 好好打注音安裝與使用指南
 
-本指南以最新版琦琦輸入法的功能為主，帶你完成 **安裝套件 → 設定桌面環境 → 加入 Fcitx → 在 Mousepad 試打**，並介紹[共用設定](#共用設定導覽)與省略聲調。軟體透過 FreeBSD 官方 ports／pkg 安裝及更新；套件可能較晚上架，請先查詢可用版本。
+本指南以最新版好好打注音的功能為主，帶你完成 **安裝套件 → 設定桌面環境 → 加入 Fcitx → 在 Mousepad 試打**，並介紹[共用設定](#共用設定導覽)與省略聲調。軟體透過 FreeBSD 官方 ports／pkg 安裝及更新；套件可能較晚上架，請先查詢可用版本。
 
 需要可登入的圖形桌面、網路及管理員權限；下方桌面操作以 **Xfce／X11、LightDM、Fcitx 5 與 Mousepad／GTK 3** 為例。安裝套件用 root，設定與打字使用一般帳號。
 
@@ -20,7 +20,7 @@ pkg update
 pkg search -x '^zh-fcitx5-keykey'
 ```
 
-![刷新套件庫後查詢琦琦輸入法的可用版本](docs/images/keykey-freebsd-v137-bsd01a-pkg-search.png)
+![刷新套件庫後查詢好好打注音的可用版本](docs/images/keykey-freebsd-v137-bsd01a-pkg-search.png)
 
 可用版本依 FreeBSD 版本、架構與套件庫分支而異；若套件庫較舊，可依下一節確認 ports 版本後編譯。
 
@@ -31,7 +31,7 @@ pkg install zh-fcitx5-keykey
 pkg info -x keykey
 ```
 
-![用 pkg info 確認本機已安裝的琦琦版本](docs/images/keykey-freebsd-v137-bsd01b-installed.png)
+![用 pkg info 確認本機已安裝的好好打注音版本](docs/images/keykey-freebsd-v137-bsd01b-installed.png)
 
 **確認版本符合需求後，可直接前往第 3 節設定桌面。** 若需要的新版尚未進入套件庫，改走下一節 ports 流程。
 
@@ -39,7 +39,7 @@ pkg info -x keykey
 
 ## 2. 從 ports 編譯安裝
 
-ports tree 是 FreeBSD 軟體的建置配方集合。`chinese/fcitx5-keykey` 會下載對應版本的琦琦原始碼、校驗、編譯並產生可由 pkg 管理的套件。
+ports tree 是 FreeBSD 軟體的建置配方集合。`chinese/fcitx5-keykey` 會下載對應版本的好好打注音原始碼、校驗、編譯並產生可由 pkg 管理的套件。
 
 已從套件庫安裝所需版本的人可跳過本節。需要編譯時，依下方步驟先確認 port 版號，再建置與安裝。
 
@@ -59,7 +59,7 @@ pkg install net/gitup
 gitup ports
 ```
 
-這個指令會依設定取得或更新 ports tree，日後更新也使用同一指令。更新後仍須依下方步驟確認 port 版號、編譯並安裝，才會更新琦琦。
+這個指令會依設定取得或更新 ports tree，日後更新也使用同一指令。更新後仍須依下方步驟確認 port 版號、編譯並安裝，才會更新好好打注音。
 
 若 `/usr/ports` 已有 `.git`，請沿用原本的 Git 更新方式；net/gitup 不會接管 Git checkout。其他已有內容的目錄也先保留，可將 `ports` 的 `target_directory` 改成尚未使用的目錄（例如 `/usr/ports-keykey`），並將後續路徑一併改成該目錄。若選用 quarterly 分支，port 可能仍是舊版，更新後仍須確認版號。
 
@@ -105,7 +105,7 @@ ls -l work/pkg/
 
 ### 2.5 安裝編好的套件
 
-先儲存正在編輯的文件並關閉琦琦設定視窗。將下方 `PACKAGE_FILE` 換成上一節顯示的實際檔名（含 `.pkg`），只指定本次建置的單一套件：
+先儲存正在編輯的文件並關閉好好打注音設定視窗。將下方 `PACKAGE_FILE` 換成上一節顯示的實際檔名（含 `.pkg`），只指定本次建置的單一套件：
 
 ```sh
 pkg add -f ./work/pkg/PACKAGE_FILE
@@ -116,7 +116,7 @@ pkg info -x keykey
 
 ![ports 產生的套件與本機已安裝版本](docs/images/keykey-freebsd-v137-bsd02b-package-installed.png)
 
-若是尚未安裝琦琦的系統，也可在同一個 port 目錄使用 `make BATCH=yes MAKE_JOBS_NUMBER=4 install clean` 直接編譯安裝；前面已完成 `pkg add` 時不需重做。
+若是尚未安裝好好打注音的系統，也可在同一個 port 目錄使用 `make BATCH=yes MAKE_JOBS_NUMBER=4 install clean` 直接編譯安裝；前面已完成 `pkg add` 時不需重做。
 
 若要保留套件供重裝，先將 `.pkg` 複製到其他目錄；不需保留工作目錄時再執行 `make clean`。下一步補齊桌面整合後，登出並重新登入，以載入新版輸入法。
 
@@ -198,7 +198,7 @@ pgrep -laf fcitx5
 
 之後直接從桌面開啟 App 試打；只用單次環境變數啟動 App，不能代替登入環境驗證。
 
-## 6. 加入琦琦輸入法
+## 6. 加入好好打注音
 
 從 Applications → Settings → Fcitx 5 Configuration 開啟設定，或在一般使用者的終端機執行：
 
@@ -221,7 +221,7 @@ fcitx5-config-qt
 先取消語言篩選，再搜尋；搜尋時介面會收起語言篩選列。這張圖呈現加入前的清單。
 
 
-![重新登入後保留的琦琦注音、倉頡與簡易](docs/images/keykey-freebsd-v137-bsd04-current-list.png)
+![重新登入後保留的好好打注音、倉頡與簡易](docs/images/keykey-freebsd-v137-bsd04-current-list.png)
 
 *左側是目前可切換的輸入法，重新登入後仍應保留。*
 
@@ -235,7 +235,7 @@ fcitx5-config-qt
 
 ## 7. 在 Mousepad 試打與選字
 
-直接從桌面開啟 Mousepad，新增空白文件並點選文字區。按 **Ctrl+Space** 切到琦琦注音；新文件若仍輸出英文鍵碼，先確認該文件的輸入法啟用狀態。
+直接從桌面開啟 Mousepad，新增空白文件並點選文字區。按 **Ctrl+Space** 切到好好打注音；新文件若仍輸出英文鍵碼，先確認該文件的輸入法啟用狀態。
 
 在 Xfce 上方面板的 Fcitx 圖示按右鍵，可看到目前輸入法；圓點應在 **chichi77 KeyKey Bopomofo**。
 
@@ -243,7 +243,7 @@ fcitx5-config-qt
 
 ### 用兩行文字練習句中選字
 
-先輸入「**琦琦輸入法**」，按 Enter 確認，再按 Enter 換行；第二行輸入「**請假要去哪裡玩呢去海邊**」，先不要確認。用方向鍵移動組字游標，按 **↓** 開候選，依反白目標確認正在修改「玩」。
+先輸入「**好好打注音**」，按 Enter 確認，再按 Enter 換行；第二行輸入「**請假要去哪裡玩呢去海邊**」，先不要確認。用方向鍵移動組字游標，按 **↓** 開候選，依反白目標確認正在修改「玩」。
 
 ![第一行已確認，第二行仍在好打注音組字區](docs/images/keykey-freebsd-v137-bsd06b-composition.png)
 
@@ -261,7 +261,7 @@ fcitx5-config-qt
 
 | 按鍵 | 用途 |
 |---|---|
-| Ctrl+Space | 切換琦琦與英文鍵盤 |
+| Ctrl+Space | 切換好好打注音與英文鍵盤 |
 | ↓ | 在好打注音組字中開候選 |
 | Page Down／Page Up | 候選翻頁與返回 |
 | 數字鍵 | 選取該頁候選，修改組字內容 |
@@ -275,13 +275,13 @@ fcitx5-config-qt
 
 ## 8. 確認關於與設定工具
 
-從琦琦設定的「關於琦琦輸入法」開啟關於視窗，也可執行：
+從好好打注音設定的「關於好好打注音」開啟關於視窗，也可執行：
 
 ```sh
 keykey-about
 ```
 
-![FreeBSD 的琦琦輸入法關於視窗](docs/images/keykey-freebsd-v137-bsd10-about.png)
+![FreeBSD 的好好打注音關於視窗](docs/images/keykey-freebsd-v137-bsd10-about.png)
 
 關於頁可確認本機版本與專案連結。
 
@@ -305,7 +305,7 @@ keykey-about
 
 Linux／FreeBSD 共用 Fcitx 5 前端與 Guanyinma（Rust）核心。以下介紹最新版的設定；若本機找不到某個選項，先確認安裝版本與 ports／pkg 的更新狀態。
 
-從 Fcitx 清單選取琦琦輸入法並按齒輪，即可在同一長頁調整各分組；改好按 **OK／確定**或 **Apply／套用**儲存。若當下仍有組字，先完成或取消，再試新的設定。
+從 Fcitx 清單選取好好打注音並按齒輪，即可在同一長頁調整各分組；改好按 **OK／確定**或 **Apply／套用**儲存。若當下仍有組字，先完成或取消，再試新的設定。
 
 ### 一般與注音
 
@@ -393,4 +393,4 @@ exit
 - [Linux／FreeBSD frontend](Source/Loaders/Linux-IME/README.md)
 - [更新通知與 ports 整合](Source/Loaders/Linux-IME/docs/update-notifications.md)
 - [實體鍵盤固定回歸句](docs/SMART_MANDARIN_PHYSICAL_KEYBOARD_HANDOFF.md)
-- 圖文編排參考：[琦琦注音介紹與使用教學](https://free.com.tw/chichi-keykey/)
+- 圖文編排參考：[好好打注音介紹與使用教學](https://free.com.tw/chichi-keykey/)

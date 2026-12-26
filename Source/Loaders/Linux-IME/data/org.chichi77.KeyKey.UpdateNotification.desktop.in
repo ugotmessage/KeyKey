@@ -1,6 +1,6 @@
 [Desktop Entry]
 Type=Application
-Name=琦琦輸入法更新通知
+Name=好好打注音更新通知
 Comment=檢查新版並開啟官方發行頁
 Exec="@CMAKE_INSTALL_FULL_BINDIR@/keykey-update-notify"
 Icon=system-software-update

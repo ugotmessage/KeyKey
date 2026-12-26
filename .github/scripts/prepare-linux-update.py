@@ -201,12 +201,12 @@ def updated_feed(original, version):
     channel.find('description').text = ('Linux／FreeBSD 共用每週更新通知。Linux 請從官方發行頁下載並透過套件管理器安裝；'
         'FreeBSD 請透過 ports／pkg 更新，套件可能較晚上架。本 feed 只通知新版，不下載或自動安裝套件。')
     item = ET.Element('item')
-    ET.SubElement(item, 'title').text = f'琦琦輸入法 {version} 正式更新'
+    ET.SubElement(item, 'title').text = f'好好打注音 {version} 正式更新'
     for field in ('version', 'shortVersionString'):
         ET.SubElement(item, f'{{{updates.SPARKLE}}}{field}').text = version
     ET.SubElement(item, 'link').text = f'{updates.RELEASES}/tag/v{version}'
     ET.SubElement(item, f'{{{updates.UNIX}}}linuxArchitecture').text = 'amd64'
-    ET.SubElement(item, 'description').text = (f'琦琦輸入法 {version} 已發布。功能與操作方式請見官方發行頁。'
+    ET.SubElement(item, 'description').text = (f'好好打注音 {version} 已發布。功能與操作方式請見官方發行頁。'
         'Linux 已提供 Ubuntu 24.04 amd64 套件及共用詞庫，請透過套件管理器安裝。'
         'FreeBSD 同步接收本公告，請透過 ports／pkg 更新，套件可能較晚上架。')
     channel.insert(next((i for i, element in enumerate(channel) if element.tag == 'item'), len(channel)), item)

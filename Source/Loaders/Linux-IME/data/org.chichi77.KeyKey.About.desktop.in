@@ -1,6 +1,6 @@
 [Desktop Entry]
 Type=Application
-Name=關於琦琦輸入法
+Name=關於好好打注音
 Comment=查看版本、開發初衷與官方連結
 Exec="@CMAKE_INSTALL_FULL_BINDIR@/keykey-about"
 Icon=@CMAKE_INSTALL_FULL_DATADIR@/chichi77-keykey/chichi77.png

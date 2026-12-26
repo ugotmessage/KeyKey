@@ -122,7 +122,7 @@ xauth -f "$XAUTHORITY" add "$DISPLAY" . "$(mcookie)"
 Xtigervnc "$DISPLAY" -geometry 1280x800 -depth 24 -nolisten tcp \
     -auth "$XAUTHORITY" -rfbport -1 \
     -rfbunixpath "$session_root/runtime/vnc.sock" -rfbunixmode 0600 \
-    -SecurityTypes None -AlwaysShared -desktop 'Ubuntu 24.04 - 琦琦注音測試' \
+    -SecurityTypes None -AlwaysShared -desktop 'Ubuntu 24.04 - 好好打注音測試' \
     >> "$session_root/logs/xvnc.log" 2>&1 &
 pids+=("$!")
 await_ready X11 "${pids[0]}" x_ready
@@ -150,7 +150,7 @@ gedit --standalone --new-window >> "$session_root/logs/gedit.log" 2>&1 &
 pids+=("$!")
 await_ready gedit "${pids[3]}" editor_ready
 await_ready 'gedit focus' "${pids[3]}" focus_ready
-await_ready '琦琦注音' "$fcitx_pid" ime_ready
+await_ready '好好打注音' "$fcitx_pid" ime_ready
 
 websockify --web=/usr/share/novnc \
     --auth-plugin=ExpectOrigin \
