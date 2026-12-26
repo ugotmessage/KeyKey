@@ -238,7 +238,10 @@ static void testSmart(const fs::path& model, const fs::path& root) {
     auto* list = h.panel()->candidateList();
     require(list->size() > 8, "native panel receives the complete candidate list");
     expectText(list->candidateAtIndex(0), "你好", "phrase first candidate");
+    require(h.composing.highlightMark() == OVTextBuffer::RangePair(0, 2),
+        "opening a phrase candidate marks its replacement range");
     h.choose("妳");
+    require(h.composing.highlightMark().second == 0, "selection clears the candidate mark");
     expectText(h.visible(), "妳好", "selection changes target without committing sentence");
     require(h.committed.empty(), "smart manual choice stays in marked text");
     h.key(OVKeyCode::Return);
@@ -249,6 +252,8 @@ static void testSmart(const fs::path& model, const fs::path& root) {
     expectText(h.committed, "妳好", "repeated lifecycle calls cannot replay commit");
     h.type("g4");
     h.openSmart();
+    require(h.composing.highlightMark() == OVTextBuffer::RangePair(0, 1),
+        "a single reading marks one character");
     require(h.panel()->candidatesPerPage() == 8, "configured eight selection keys");
     h.key(OVKeyCode::PageDown);
     require(h.panel()->currentPage() == 1, "native paging advances");
