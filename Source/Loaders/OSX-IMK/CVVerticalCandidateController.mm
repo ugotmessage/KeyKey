@@ -5,6 +5,7 @@
 #import "CVCandidateWindowGeometry.h"
 #import "CVCandidateWindowScale.h"
 #import "NSColor+LFColorExtensions.h"
+#import "CVCandidatePalette.h"
 
 static void CVSetScaledCandidateWindowFrame(NSWindow *window, NSRect scaledFrame,
 	NSSize unscaledSize)
@@ -118,12 +119,13 @@ static NSRect CVVisibleFrameForPoint(NSPoint point)
 }
 - (void)awakeFromNib
 {
-	_backgroundColor = [[NSColor blackColor] retain];
-	_foregroundColor = [[NSColor whiteColor] retain];
-	_highlightTextColor = [[NSColor whiteColor] retain];
+	[[self window] setHasShadow:YES];
+	_backgroundColor = [CVSurface() retain];
+	_foregroundColor = [[NSColor labelColor] retain];
+	_highlightTextColor = [CVSelectionInk([NSColor highlightGradientFromColor]) retain];
 
 	[[[self window] contentView] setBackgroundFillColor:_backgroundColor];
-	[[[self window] contentView] setBorderColor:_foregroundColor];
+	[[[self window] contentView] setBorderColor:[NSColor clearColor]];
 	[_tableView setTablebackgroundColor:_backgroundColor];
 
 	_candidateArray = [[NSMutableArray alloc] init];
@@ -173,10 +175,12 @@ static NSRect CVVisibleFrameForPoint(NSPoint point)
 		_candidateArray = [NSMutableArray new];
 
 	[[[self window] contentView] setBackgroundFillColor:_backgroundColor];
-	[[[self window] contentView] setBorderColor:_foregroundColor];
+	[[[self window] contentView] setBorderColor:[NSColor clearColor]];
 	[_tableView setTablebackgroundColor:_backgroundColor];
 
 	NSColor *highlightColor = [NSColor highlightGradientFromColor];
+    [_highlightTextColor release];
+    _highlightTextColor = [CVSelectionInk(highlightColor) retain];
 	[_previousButton setImage:[self imagePrev:_foregroundColor]];
 	[_previousButton setAlternateImage:[self imagePrev:highlightColor]];
 	[_nextButton setImage:[self imageNext:_foregroundColor]];
@@ -230,10 +234,10 @@ static NSRect CVVisibleFrameForPoint(NSPoint point)
 		[d setValue:c forKey:@"candidate"];
 		NSImage *i = nil;
 		if (index == highlightedIndex && panel->isInControl()){
-			i = [CVTextDecoration imageWithACharacterInACircle:k foreground:_highlightTextColor background:_backgroundColor];
+			i = [CVTextDecoration imageWithACharacterInACircle:k foreground:_highlightTextColor background:[NSColor clearColor]];
 		}
 		else {
-			i = [CVTextDecoration imageWithACharacterInACircle:k foreground:_foregroundColor background:_backgroundColor];
+			i = [CVTextDecoration imageWithACharacterInACircle:k foreground:[NSColor secondaryLabelColor] background:[NSColor clearColor]];
 		}
 		[d setValue:i forKey:@"key"];
 

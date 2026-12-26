@@ -2,6 +2,7 @@
 
 #import "NSColor+LFColorExtensions.h"
 #import "OpenVanillaLoader.h"
+#import "CVCandidatePalette.h"
 #import "NSStringExtension.h"
 
 @implementation NSColor(LFColorExtensions)
@@ -14,7 +15,9 @@
 		if (colorValue) {
 			string colorString = colorValue->stringValue();
 			NSString *color = [NSString stringWithUTF8String:colorString.c_str()];
-			if ([color isEqualToString:@"Default"] || [color isEqualToString:@"Purple"]) {
+			if ([color isEqualToString:@"Default"] || [CVPaletteNames() containsObject:color])
+                return CVAccent(color);
+            if ([color isEqualToString:@"Purple"]) {
 				return [NSColor purpleColor];
 			}
 			else if ([color isEqualToString:@"Green"]) {
@@ -33,7 +36,7 @@
 			}
 		}
 	}
-	return [NSColor purpleColor];
+	return CVAccent(@"Teal");
 }
 + (NSColor *)highlightGradientToColor;
 {

@@ -4,6 +4,7 @@
 #import "CVTextDecoration.h"
 #import "CVHorizontalCandidateControl.h"
 #import "NSColor+LFColorExtensions.h"
+#import "CVCandidatePalette.h"
 
 @implementation CVHorizontalCandidateCell
 
@@ -53,24 +54,15 @@
 {
 	
 	if (_isHighlighted) {
-		NSColor *fromColor = [NSColor highlightGradientFromColor];
-		NSColor *toColor = [fromColor gradientToColor];
-#if MAC_OS_X_VERSION_MAX_ALLOWED > MAC_OS_X_VERSION_10_4
-		
-		NSGradient *g = [[[NSGradient alloc] initWithStartingColor:fromColor endingColor:toColor] autorelease];
-		[g drawInRect:cellFrame angle:270.0];
-#else
-#warning This is a temporary implementation
-		[fromColor setFill];		
-		[NSBezierPath fillRect:cellFrame];		
-#endif		
+		CVPaintSelection(cellFrame, [NSColor highlightGradientFromColor]);
 	}
 	
 
-	NSImage *keyImage = [CVTextDecoration imageWithACharacterInACircle:_keyString foreground:[NSColor whiteColor] background:[NSColor blackColor]];
+	NSImage *keyImage = [CVTextDecoration imageWithACharacterInACircle:_keyString foreground:(_isHighlighted ? CVSelectionInk([NSColor highlightGradientFromColor]) : [NSColor secondaryLabelColor]) background:[NSColor clearColor]];
 	NSRect imageRect = NSMakeRect(NSMinX(cellFrame) + 4.0, NSMinY(cellFrame) + (_fontHeight - 16.0) / 2 + 4.0, 16.0, 16.0);
 	[keyImage drawInRect:imageRect fromRect:NSZeroRect operation:NSCompositeSourceOver fraction:1.0];
 	NSRect candidateRect = NSMakeRect(NSMinX(cellFrame) + 24.0, NSMinY(cellFrame), cellFrame.size.width - 24.0, cellFrame.size.height);
+	[_candidateAttributes setObject:(_isHighlighted ? CVSelectionInk([NSColor highlightGradientFromColor]) : [NSColor labelColor]) forKey:NSForegroundColorAttributeName];
 	[_candidate drawInRect:candidateRect withAttributes:_candidateAttributes];
 }
 

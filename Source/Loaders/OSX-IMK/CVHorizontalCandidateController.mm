@@ -5,6 +5,7 @@
 #import "CVCandidateWindowGeometry.h"
 #import "CVCandidateWindowScale.h"
 #import "NSColor+LFColorExtensions.h"
+#import "CVCandidatePalette.h"
 
 static void CVSetScaledCandidateWindowFrame(NSWindow *window, NSRect scaledFrame,
 	NSSize unscaledSize)
@@ -91,12 +92,13 @@ static NSRect CVVisibleFrameForPoint(NSPoint point)
 }
 - (void)awakeFromNib
 {
-	_backgroundColor = [[NSColor blackColor] retain];
-	_foregroundColor = [[NSColor whiteColor] retain];
-	_highlightTextColor = [[NSColor whiteColor] retain];
+	[[self window] setHasShadow:YES];
+	_backgroundColor = [CVSurface() retain];
+	_foregroundColor = [[NSColor labelColor] retain];
+	_highlightTextColor = [CVSelectionInk([NSColor highlightGradientFromColor]) retain];
 
 	[_background setBackgroundFillColor:_backgroundColor];
-	[_background setBorderColor:_foregroundColor];
+	[_background setBorderColor:[NSColor clearColor]];
 
 	[_pageTextField setStringValue:@""];
 	[_pageTextField setHidden:YES];
@@ -130,7 +132,7 @@ static NSRect CVVisibleFrameForPoint(NSPoint point)
 
     NSPoint newPosition = position;
 
-	NSColor *highlightColor = [NSColor highlightGradientFromColor];	
+	NSColor *highlightColor = [NSColor highlightGradientFromColor];
 	[_previousButton setImage:[self imagePrev:_foregroundColor]];
 	[_previousButton setAlternateImage:[self imagePrev:highlightColor]];
 	[_nextButton setImage:[self imageNext:_foregroundColor]];

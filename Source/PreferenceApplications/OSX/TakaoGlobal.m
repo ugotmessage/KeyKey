@@ -7,6 +7,7 @@ file for terms.
 
 #import "TakaoGlobal.h"
 #import "TakaoHelper.h"
+#import "../../Loaders/OSX-IMK/CVCandidatePalette.h"
 #import "../../Loaders/OSX-IMK/CVCandidateWindowScale.h"
 
 @interface TakaoGlobal(Private)
@@ -58,6 +59,23 @@ file for terms.
 #pragma mark -
 
 @implementation TakaoGlobal
+
+- (NSColor *)previewColor
+{
+    NSString *name = [_takaoDictionary objectForKey:@"HighlightColor"];
+    if ([name isEqual:@"Purple"]) return NSColor.purpleColor;
+    if ([name isEqual:@"Green"]) return [NSColor colorWithCalibratedRed:.23 green:.68 blue:.12 alpha:1];
+    if ([name isEqual:@"Red"]) return [NSColor colorWithCalibratedRed:.75 green:0 blue:.16 alpha:1];
+    if ([name isEqual:@"Yellow"]) return NSColor.yellowColor;
+    if ([name containsString:@" "]) return [name colorByString] ?: CVAccent(@"Teal");
+    return CVAccent(name);
+}
+
+- (CGFloat)previewScale
+{
+    CGFloat percent = [[[_candidateWindowScalePopUpButton selectedItem] representedObject] doubleValue];
+    return percent > 0 ? percent / 100.0 : 1.0;
+}
 
 - (void)setCandidateWindowScaleUI
 {
@@ -120,6 +138,42 @@ file for terms.
 		scrollFrame.size.height = maximumY - minimumY;
 		[moduleListScrollView setFrame:scrollFrame];
 	}
+}
+
+- (void)layoutGeneralColumns
+{
+    NSView *pane = [_candidateWindowScalePopUpButton superview];
+    CGFloat width = NSWidth(pane.bounds);
+    CGFloat split = NSMaxY([_candidateWindowScalePopUpButton frame]) + 1;
+    CGFloat upper = NSHeight(pane.bounds) - split;
+    CGFloat height = MAX(upper, split) + 24;
+    CGFloat gap = 14;
+    CGFloat total = width * 2 + gap;
+    if (!pane || total + 200 > NSWidth(NSScreen.mainScreen.visibleFrame)) return;
+    BOOL resize = pane.autoresizesSubviews;
+    pane.autoresizesSubviews = NO;
+    [pane setFrameSize:NSMakeSize(total, height)];
+    for (NSView *child in pane.subviews) {
+        NSRect frame = child.frame;
+        if (NSMidY(frame) > split) {
+            frame.origin.y += height - upper - split - 6;
+        } else {
+            frame.origin.x += width + gap;
+            frame.origin.y += height - split - 16;
+        }
+        child.frame = frame;
+    }
+    for (NSInteger column = 0; column < 2; column++) {
+        NSBox *card = [[[NSBox alloc] initWithFrame:NSMakeRect(column * (width + gap), 0,
+            width, height)] autorelease];
+        card.boxType = NSBoxCustom;
+        card.fillColor = NSColor.controlBackgroundColor;
+        card.borderColor = NSColor.separatorColor;
+        card.borderWidth = 0.5;
+        card.cornerRadius = 10;
+        [pane addSubview:card positioned:NSWindowBelow relativeTo:nil];
+    }
+    pane.autoresizesSubviews = resize;
 }
 
 - (void)setShiftToggleUI
@@ -471,6 +525,7 @@ file for terms.
 
 	[self setCandidateWindowScaleUI];
     [self setShiftToggleUI];
+    [self layoutGeneralColumns];
 
 	LFRetainAssign(_preferenceFilePath, [TakaoHelper plistFilePath:PLIST_GLOBAL_FILENAME]);
 
@@ -528,6 +583,7 @@ file for terms.
 	NSString *candidateWindowScale = [[_candidateWindowScalePopUpButton selectedItem] representedObject];
 	[_takaoDictionary setValue:candidateWindowScale ? candidateWindowScale : @"system"
 		forKey:@"CandidateWindowScalePercent"];
+    [[NSNotificationCenter defaultCenter] postNotificationName:@"CandidateScaleChanged" object:self];
 }
 - (void)doWrite
 {
@@ -732,7 +788,8 @@ file for terms.
 - (IBAction)setHighlightColor:(id)sender
 {
 	NSString *colorString = [sender colorString];
-	[_takaoDictionary setValue:colorString forKey:@"HighlightColor"];	
+	[_takaoDictionary setValue:colorString forKey:@"HighlightColor"];
+    [[NSNotificationCenter defaultCenter] postNotificationName:@"CandidateScaleChanged" object:self];
 	[self doWrite];
 }
 
@@ -877,13 +934,20 @@ file for terms.
 	NSColor *redColor = [NSColor colorWithCalibratedRed:0.75 green:0.00 blue:0.16 alpha:1.00];
 	[redItem setImage:[self imageForColor:redColor]];
 	
-	[_colorMenu addItem:purpleItem];
+	NSArray *labels = [[NSBundle.mainBundle.preferredLocalizations firstObject] hasPrefix:@"zh"]
+        ? @[@"青綠", @"靛藍", @"琥珀橘", @"石墨"] : CVPaletteNames();
+    for (NSString *name in CVPaletteNames()) {
+        NSMenuItem *item = [_colorMenu addItemWithTitle:labels[_colors.count] action:NULL keyEquivalent:@""];
+        item.image = [self imageForColor:CVAccent(name)];
+        [_colors addObject:name];
+    }
+    [_colorMenu addItem:purpleItem];
 	[_colorMenu addItem:greenItem];
 	[_colorMenu addItem:yellowItem];	
 	[_colorMenu addItem:redItem];
 	[_colorMenu addItem:[NSMenuItem separatorItem]];
 	
-	[_colors addObject:@"Default"];
+	[_colors addObject:@"Purple"];
 	[_colors addObject:@"Green"];
 	[_colors addObject:@"Yellow"];	
 	[_colors addObject:@"Red"];
@@ -940,20 +1004,15 @@ file for terms.
 
 	LFRetainAssign(_initString, aString);
 	
-	if ([_initString isEqualToString:@"Default"] || [_initString isEqualToString:@"Purple"]) {
-		[self selectItemAtIndex:0];
-	}
-	else if ([_initString isEqualToString:@"Green"]) {
-		[self selectItemAtIndex:1];		
-	}
-	else if ([_initString isEqualToString:@"Yellow"]) {
-		[self selectItemAtIndex:2];
-	}
-	else if ([_initString isEqualToString:@"Red"]) {
-		[self selectItemAtIndex:3];
-	}
-	else {
-		NSColor *customColor = [_initString colorByString];
+	if (!aString.length || [aString isEqual:@"Default"]) {
+        [self selectItemAtIndex:0];
+        return;
+    }
+    NSUInteger index = [_colors indexOfObject:aString];
+    if (index != NSNotFound && aString.length && index < _colors.count - 2) {
+        [self selectItemAtIndex:index];
+    } else {
+        NSColor *customColor = [_initString colorByString];
 		if (!customColor) {
 			[self selectItemAtIndex:0];
 		}
