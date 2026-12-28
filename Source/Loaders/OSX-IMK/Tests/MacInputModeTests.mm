@@ -6,12 +6,24 @@
 using namespace OpenVanilla;
 #define LFLSTR(x) (x)
 static IMKInputMode OVCInputMode;
+#import "IMKModeIndicator.h"
+static IMKModeIndicator modeState;
+static id OVCActiveContext;
+static NSString *statusTitle;
 static NSUInteger notices;
+static void PresentMode(NSString *title, NSString *hint, id client) {
+    statusTitle = title;
+    if (hint) ++notices;
+}
 static id OVCActiveContextSender;
 static NSString *kIMKCommandClientName = @"IMKCommandClient";
 struct FakeConfig {
+    bool ignore = false, hidden = false, quiet = false;
     std::string enabled = "false", timeout = "300";
     std::string stringValueForKey(const std::string& key) {
+        if (key == "IgnoreCapsLockInChinese") return ignore ? "true" : "false";
+        if (key == "ShowModeStatus") return hidden ? "false" : "true";
+        if (key == "ShowModeHint") return quiet ? "false" : "true";
         return key == "ToggleInputModeWithShift" ? enabled : timeout;
     }
 };
@@ -116,6 +128,7 @@ static bool GuanyinmaSetEnglishModeForService(OVCandidateService* service, bool 
 @end
 static void Send(ModeController *controller, Host *host, NSEventType type, unsigned short code, NSEventModifierFlags flags, double time) {
     InputEvent *event = [InputEvent new]; event.type = type; event.keyCode = code; event.modifierFlags = flags; event.timestamp = time;
+    [controller _trackCaps:(NSEvent*)event];
     [controller _refreshShiftPreferences:(NSEvent*)event];
     [controller _handleShiftTap:(NSEvent*)event client:host];
 }
@@ -126,6 +139,7 @@ int main() { @autoreleasepool {
     IMKInputMode englishStartup; englishStartup.initialize(true); assert(englishStartup.english);
     englishStartup.initialize(false); assert(englishStartup.english);
     ModeController *controller = [ModeController new];
+    OVCActiveContext = controller;
     Host *host = [Host new]; host.inserted = [NSMutableString new]; host.controller = controller;
     Send(controller, host, NSFlagsChanged, 56, NSShiftKeyMask, 0);
     Send(controller, host, NSFlagsChanged, 56, 0, .1);
@@ -214,6 +228,33 @@ int main() { @autoreleasepool {
     Send(controller, host, NSFlagsChanged, 56, NSShiftKeyMask, 2);
     Send(controller, host, NSFlagsChanged, 56, 0, 2.1);
     assert(!controller->_shiftTapEnabled && OVCInputMode.english == beforeDisabled && notices == disabledNotices);
+    assert([controller _setEnglishMode:NO client:host]);
+    Send(controller, host, NSFlagsChanged, 57, NSAlphaShiftKeyMask, 4);
+    assert([statusTitle isEqual:@"⇪a"] && !OVCInputMode.english);
+    loader.settings.enabled = "true";
+    Send(controller, host, NSFlagsChanged, 56, NSAlphaShiftKeyMask | NSShiftKeyMask, 5);
+    Send(controller, host, NSFlagsChanged, 56, NSAlphaShiftKeyMask, 5.1);
+    assert([statusTitle isEqual:@"⇪A"] && OVCInputMode.english);
+    Send(controller, host, NSFlagsChanged, 57, 0, 6);
+    assert([statusTitle isEqual:@"英"]);
+    Send(controller, host, NSFlagsChanged, 56, NSShiftKeyMask, 7);
+    Send(controller, host, NSKeyDown, 0, NSShiftKeyMask, 7.04);
+    Send(controller, host, NSFlagsChanged, 56, 0, 7.1);
+    assert([statusTitle isEqual:@"英"]);
+    assert([controller _setEnglishMode:NO client:host]);
+    loader.settings.ignore = true;
+    NSUInteger count = notices;
+    Send(controller, host, NSFlagsChanged, 57, NSAlphaShiftKeyMask, 8);
+    assert([statusTitle isEqual:@"中"] && notices == count);
+    loader.settings.hidden = true;
+    Send(controller, host, NSFlagsChanged, 57, 0, 9);
+    assert(!statusTitle);
+    loader.settings.hidden = false;
+    loader.settings.ignore = false;
+    loader.settings.quiet = true;
+    Send(controller, host, NSKeyDown, 0, NSAlphaShiftKeyMask, 10);
+    assert([statusTitle isEqual:@"⇪a"] && notices == count);
+    puts("PASS: mode status, Caps override, combined Shift, ignore Caps and independent visibility");
     puts("PASS: four Chinese method menu selections retain their identities across independent English mode");
     puts("PASS: real mode-switch methods, startup preference, duplicate events, reading at caret, filtering, failure, reentrancy, disabled Shift");
 } }

@@ -118,13 +118,25 @@ int main(int argc, char **argv) {
         Require(preference != nil && global != nil, @"find production preference/global controllers");
         if (!preference || !global) return 1;
         NSWindow *window = [preference valueForKey:@"window"];
+        NSUInteger modeOptions = 0;
         NSPopUpButton *appearance = nil;
         for (NSView *section in window.contentView.subviews) {
             for (NSView *child in section.subviews) {
+                if ([child.identifier isEqual:@"ShowModeStatus"] || [child.identifier isEqual:@"ShowModeHint"]) {
+                    ++modeOptions;
+                    NSButton *button = (NSButton *)child;
+                    Require(button.state == NSControlStateValueOn, @"mode option defaults on");
+                    for (NSString *value in @[@"false", @"true"]) {
+                        [button performClick:nil];
+                        Require([[[NSDictionary dictionaryWithContentsOfFile:profilePath]
+                            objectForKey:child.identifier] isEqual:value], @"mode option persists independently");
+                    }
+                }
                 if ([child.identifier isEqual:@"CandidateAppearance"])
                     appearance = (NSPopUpButton *)child;
             }
         }
+        Require(modeOptions == 2, @"status and pop-up controls");
         Require(appearance.numberOfItems == 3, @"appearance popup in general sidebar");
         Require([appearance.selectedItem.representedObject isEqual:(serviceThrows ? @"dark" : @"system")],
             @"load saved appearance or inherit system by default");

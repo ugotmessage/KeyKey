@@ -23,6 +23,9 @@ static NSUInteger OVCActiveContextGeneration = 0;
 // Internal English mode is transient and follows this input-method process.
 // The selected Chinese module and the startup preference are never rewritten.
 static IMKInputMode OVCInputMode;
+#import "IMKModeIndicator.h"
+static IMKModeIndicator modeState;
+#import "IMKModeDisplay.h"
 
 // The Ctrl combinations that belong to the input method, all defined in
 // Source/DataTables/bpmf-punctuations.cin: _ctrl_opt_* for symbols, _ctrl_* for
@@ -167,8 +170,10 @@ static void OVCLaunchApplication(const string& value)
 @implementation OpenVanillaController
 - (void)dealloc
 {
-    if (OVCActiveContext == self)
+    if (OVCActiveContext == self) {
+        PresentMode(nil, nil, nil);
         [OpenVanillaController setActiveContext:nil sender:nil];
+    }
     // delete C++ objects here
     delete _context;
     [_composingBuffer release];
@@ -523,15 +528,20 @@ static void OVCLaunchApplication(const string& value)
 	
 	[[[NSApp delegate] symbolController] restoreWindowStatus];	
     [OpenVanillaController setActiveContext:self sender:sender];
+    modeState.configure(kvm);
+    modeState.caps = ([NSEvent modifierFlags] & NSEventModifierFlagCapsLock) != 0;
+    [self _displayMode:NO];
 }
 - (void)deactivateServer:(id)sender
 {
     _shiftTap.reset();
     _shiftTapEnabled = NO;
+    if (OVCActiveContext == self) {
+        PresentMode(nil, nil, nil);
+        [OpenVanillaController setActiveContext:nil sender:nil];
+    }
 	// NSLog(@"deactivateServer (client %08x), identifier: %@", sender, [sender bundleIdentifier]);
 	
-    [OpenVanillaController setActiveContext:nil sender:nil];
-
     [_handledKeyCodes removeAllIndexes];
 
     // force commit
@@ -656,6 +666,27 @@ static void OVCLaunchApplication(const string& value)
     return YES;
 }
 
+- (void)_displayMode:(BOOL)hint
+{
+    if (OVCActiveContext != self) return;
+    NSString *title = modeState.label(OVCInputMode.english);
+    PresentMode(modeState.showStatus ? title : nil, hint && modeState.showHint ? title : nil, OVCActiveContextSender);
+}
+
+- (void)_trackCaps:(NSEvent *)event
+{
+    if (OVCActiveContext != self) return;
+    bool caps = (event.modifierFlags & NSEventModifierFlagCapsLock) != 0;
+    if (caps == modeState.caps) return;
+    NSString *before = modeState.label(OVCInputMode.english);
+    auto *loader = [OpenVanillaLoader sharedLoader];
+    loader->syncLoaderConfig();
+    auto settings = loader->configKeyValueMap();
+    modeState.configure(settings);
+    modeState.caps = caps;
+    [self _displayMode:![before isEqual:modeState.label(OVCInputMode.english)]];
+}
+
 - (BOOL)_setEnglishMode:(BOOL)english client:(id)sender
 {
     if (OVCInputMode.english == english)
@@ -667,7 +698,7 @@ static void OVCLaunchApplication(const string& value)
     if (![self _syncEnglishModeToCore:english])
         return NO;
     OVCInputMode.english = english;
-    [CVNotifyController notify:english ? LFLSTR(@"English input") : LFLSTR(@"Chinese input")];
+    [self _displayMode:YES];
     return YES;
 }
 
@@ -686,6 +717,7 @@ static void OVCLaunchApplication(const string& value)
         auto *loader = [OpenVanillaLoader sharedLoader];
         loader->syncLoaderConfig();
         auto settings = loader->configKeyValueMap();
+        modeState.configure(settings);
         _shiftTapEnabled = settings.stringValueForKey("ToggleInputModeWithShift") != "false";
         _shiftTapTimeoutMilliseconds = IMKShiftTap::timeoutForPreference(settings.stringValueForKey("ShiftToggleTimeoutMilliseconds"));
     }
@@ -894,6 +926,7 @@ static void OVCLaunchApplication(const string& value)
 	// update loader service
 	PVLoaderService* loaderService = [OpenVanillaLoader sharedLoaderService];
 
+    [self _trackCaps:event];
     [self _refreshShiftPreferences:event];
     [self _handleShiftTap:event client:sender];
 
@@ -1043,6 +1076,7 @@ static void OVCLaunchApplication(const string& value)
 				
 				[[appDelegate inputMethodToggleWindowController] useScreenOfPoint:cursorPosition];
 				OVCInputMode.english = NO;
+                [self _displayMode:YES];
 					[[appDelegate inputMethodToggleWindowController] moveToNextInputMethod];
 				[_handledKeyCodes addIndex:[event keyCode]];
 				return YES;
@@ -1134,6 +1168,7 @@ static void OVCLaunchApplication(const string& value)
     if (![self _syncEnglishModeToCore:NO])
         return;
     OVCInputMode.english = NO;
+    [self _displayMode:NO];
     NSMenuItem *menuItem = [sender objectForKey:@"IMKCommandMenuItem"];
     [OpenVanillaLoader sharedLoader]->setPrimaryInputMethod([[menuItem representedObject] UTF8String]);
     [OpenVanillaLoader sharedLoader]->syncSandwichConfig();

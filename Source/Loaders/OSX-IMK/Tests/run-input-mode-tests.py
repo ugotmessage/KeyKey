@@ -21,6 +21,7 @@ def method(signature):
     return source[start:end]
 
 methods = "\n".join(method(signature) for signature in [
+    "- (void)_displayMode:", "- (void)_trackCaps:",
     "- (BOOL)_finishCompositionForModeSwitch:",
     "- (BOOL)_syncEnglishModeToCore:", "- (BOOL)_setEnglishMode:", "- (void)_refreshShiftPreferences:", "- (void)_handleShiftTap:",
     "- (void)switchInputMethodAction:", "- (void)englishInputModeAction:"])
@@ -30,6 +31,7 @@ assert "_shiftTap.reset();" in method("- (void)deactivateServer:")
 assert "_shiftTapEnabled = NO;" in method("- (void)deactivateServer:")
 assert "if (_modeSwitchInProgress)" in method("- (void)commitComposition:")
 handling = method("- (BOOL)handleEvent:")
+assert handling.index("[self _trackCaps:event]") < handling.index("[self _handleShiftTap:event")
 assert handling.index("if (OVCInputMode.english)") < handling.index("_context->handleKeyEvent(&key)")
 assert handling.index("[self _syncEnglishModeToCore:NO]") < handling.index("_context->handleKeyEvent(&key)")
 assert "[self _syncEnglishModeToCore:OVCInputMode.english]" in method("- (void)activateServer:")

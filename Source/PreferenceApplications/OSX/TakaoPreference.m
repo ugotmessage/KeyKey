@@ -208,6 +208,20 @@ file for terms.
         labels = simplified ? @[@"跟随系统", @"浅色", @"深色"] : @[@"跟隨系統", @"淺色", @"深色"];
         title = simplified ? @"外观模式" : @"外觀模式";
     }
+    NSArray *options = @[@"Menu bar mode", @"Mode pop-up"];
+    if ([locale hasPrefix:@"zh"]) {
+        options = ([locale containsString:@"CN"] || [locale containsString:@"Hans"])
+            ? @[@"菜单栏中英状态", @"切换时浮动提示"] : @[@"選單列中英狀態", @"切換時浮動提示"];
+    }
+    for (NSUInteger i = 0; i < 2; ++i) {
+        NSButton *option = [NSButton checkboxWithTitle:options[i] target:_takaoGlobalController
+            action:@selector(toggleModeOption:)];
+        option.identifier = i == 0 ? @"ShowModeStatus" : @"ShowModeHint";
+        option.font = [NSFont systemFontOfSize:12];
+        option.frame = NSMakeRect(12, 240 - 23 * i, 136, 21);
+        option.state = [_takaoGlobalController modeOption:option.identifier] ? NSControlStateValueOn : NSControlStateValueOff;
+        [rail addSubview:option];
+    }
     NSTextField *label = [NSTextField labelWithString:title];
     label.frame = NSMakeRect(14, 193, 124, 17);
     label.font = [NSFont systemFontOfSize:12 weight:NSFontWeightMedium];
@@ -243,7 +257,7 @@ file for terms.
 	
     if (!view) return;
     NSSize paneSize = [view frame].size;
-    CGFloat height = MAX(paneSize.height + 24, 232 + [[[window toolbar] items] count] * 35);
+    CGFloat height = MAX(paneSize.height + 24, (view == _generalView ? 284 : 232) + [[[window toolbar] items] count] * 35);
     NSRect oldWindowFrame = [window frame];
     // AppKit includes this window's actual titlebar and toolbar metrics.
     // A fixed chrome height clips the bottom rows on newer macOS versions.

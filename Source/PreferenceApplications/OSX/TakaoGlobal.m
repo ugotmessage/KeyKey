@@ -60,6 +60,18 @@ file for terms.
 
 @implementation TakaoGlobal
 
+- (BOOL)modeOption:(NSString *)key
+{
+    return ![[_takaoDictionary objectForKey:key] isEqual:@"false"];
+}
+
+- (void)toggleModeOption:(NSButton *)sender
+{
+    [_takaoDictionary setObject:sender.state == NSControlStateValueOn ? @"true" : @"false"
+                         forKey:sender.identifier];
+    [self doWrite];
+}
+
 - (NSString *)candidateAppearanceMode
 {
     NSString *mode = [_takaoDictionary objectForKey:@"CandidateAppearance"];

@@ -83,6 +83,8 @@ file for terms.
 - (IBAction)stopSound:(id)sender;
 - (IBAction)setKeyboardLayout:(id)sender;
 - (IBAction)resetKeyboardLayout:(id)sender;
+- (BOOL)modeOption:(NSString *)key;
+- (void)toggleModeOption:(NSButton *)sender;
 - (NSString *)candidateAppearanceMode;
 - (void)setCandidateAppearanceMode:(NSString *)mode;
 - (IBAction)setHighlightColor:(id)sender;
