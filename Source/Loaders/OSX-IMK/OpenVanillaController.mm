@@ -987,6 +987,9 @@ static void OVCLaunchApplication(const string& value)
 		if ([chars length] > 0) {
 			unicharCode = [chars characterAtIndex:0];
             
+            if (virtualKeyCode == 76 && unicharCode == NSEnterCharacter)
+                unicharCode = OVKeyCode::Return;
+
             // translates CTRL-[A-Z] to the correct PVKeyImpl
 			if (cocoaModifiers & NSControlKeyMask) {
 				if (unicharCode < 27) {
@@ -1134,7 +1137,10 @@ static void OVCLaunchApplication(const string& value)
             loaderService->beep();
             return YES;
         }
-        isHandled = _context->handleKeyEvent(&key);
+        {
+            GuanyinmaCommitScope confirmation(key, _context->candidateService());
+            isHandled = _context->handleKeyEvent(&key);
+        }
         
         [self _flushKeyEffectsToClient:sender];
 

@@ -453,9 +453,11 @@ public:
 // Inject only the isolated sandwich, retaining the real PV key/candidate/filter implementation.
 class IsolatedPipelineContext : public PVLoaderContext {
 public:
-    IsolatedPipelineContext(PVLoader* loader, OVEventHandlingContext* input, bool filters = true) : PVLoaderContext(loader) {
+    IsolatedPipelineContext(PVLoader* loader, OVEventHandlingContext* input, bool filters = true,
+        OVEventHandlingContext* associated = nullptr) : PVLoaderContext(loader) {
         m_sandwich = new PVContextSandwich;
         m_sandwich->inputMethods.push_back(input);
+        if (associated) m_sandwich->aroundFilters.push_back(associated);
         if (filters) {
             m_sandwich->outputFilters.push_back(new OVOFTC2SCContext);
             m_sandwich->outputFilters.push_back(new OVOFFullWidthCharacterContext);
@@ -465,6 +467,7 @@ public:
     }
     bool dispatch(OVKey* key) {
         GuanyinmaPrepareCandidatePanelForKey(key, candidateService());
+        GuanyinmaCommitScope confirmation(*key, candidateService());
         return handleKeyEvent(key);
     }
 protected:
@@ -914,6 +917,71 @@ static void testFrontendModeSynchronization(const fs::path& model, const fs::pat
     }
 }
 
+static void testEnterConfirmation(const fs::path& model, const fs::path& root) {
+    const auto isolated = root / "enter-confirmation";
+    fs::create_directory(isolated);
+    TemporaryLoaderPolicy policy(isolated);
+    Harness factory;
+    PVLoader loader(&policy, &factory.loader, {});
+    std::unique_ptr<OVModulePackage> package(GuanyinmaCreateModulePackage(model.u8string(), ""));
+    std::unique_ptr<OVModule> filter(package->moduleAtIndex(4, &factory.loader));
+    OVPathInfo paths;
+    require(filter->moduleInitialize(&paths, &factory.loader), "initialize associated filter");
+    factory.config.setKeyStringValue("EnabledCollections", "McBopomofo");
+    filter->loadConfig(&factory.config, &factory.loader);
+    std::string error;
+    auto* input = GuanyinmaCreateInputContext(Smart, model.u8string(),
+        (isolated / "users.db").u8string(), &factory.config, &error);
+    require(input != nullptr, error);
+    IsolatedPipelineContext context(&loader, input, false, filter->createContext());
+    auto send = [&](unsigned code) {
+        auto key = factory.loader.makeOVKey(code);
+        return context.dispatch(&key);
+    };
+    auto* panel = context.candidateService()->accessVerticalCandidatePanel();
+    for (unsigned key : {unsigned(OVKeyCode::Return), unsigned(OVKeyCode::MacEnter)}) {
+        for (const auto& example : {std::make_pair("g4", "是"), std::make_pair("5j/", "中")}) {
+            for (const char* ch = example.first; *ch; ++ch) require(send(*ch), "type reading");
+            require(send(key), "confirm with Return or keypad Enter");
+            expectText(context.composingText()->composedCommittedText(), example.second, "commit once");
+            require(!panel->isVisible() && !panel->isInControl(), "Enter must not open suggestions");
+            context.composingText()->finishCommit();
+            require(!send(key), "empty Enter passes through to host");
+        }
+    }
+    for (unsigned open : {unsigned(OVKeyCode::Space), unsigned(OVKeyCode::Down)}) {
+        require(send('g') && send('4') && send(open), "open candidates");
+        require(panel->isVisible() && panel->isInControl(), "manual choice stays available");
+        require(send(OVKeyCode::Return), "confirm highlighted candidate");
+        require(!panel->isInControl(), "candidate selection closes list");
+        if (!context.composingText()->isCommitted()) require(send(OVKeyCode::Return), "finish composition");
+        context.composingText()->finishCommit();
+    }
+    auto direct = factory.loader.makeOVKey("中");
+    require(context.dispatch(&direct), "next non-Enter commit");
+    require(panel->isVisible() && !panel->isInControl(), "suggestions restored after Enter dispatch");
+
+    for (bool enabled : {true, false}) {
+        factory.config.setKeyStringValue("EnabledCollections", enabled ? "McBopomofo" : "");
+        filter->loadConfig(&factory.config, &factory.loader);
+        auto* traditional = GuanyinmaCreateInputContext(Traditional, model.u8string(),
+            (isolated / "manual.db").u8string(), &factory.config, &error);
+        require(traditional != nullptr, error);
+        IsolatedPipelineContext manual(&loader, traditional, false, filter->createContext());
+        for (char code : std::string("su3")) {
+            auto key = factory.loader.makeOVKey(code);
+            require(manual.dispatch(&key), "type traditional reading");
+        }
+        auto* list = manual.candidateService()->accessVerticalCandidatePanel();
+        require(list->isInControl(), "traditional selection active");
+        expectText(list->candidateList()->candidateAtIndex(0), "你", "manual target");
+        auto select = factory.loader.makeOVKey(OVKeyCode::Return);
+        require(manual.dispatch(&select), "Return selects highlighted traditional candidate");
+        expectText(manual.composingText()->composedCommittedText(), "你", "manual commit once");
+        require(list->isVisible() == enabled, "manual selection respects associated collections");
+    }
+}
+
 static void testNativePipeline(const fs::path& model, const fs::path& root) {
     const auto isolated = root / "native-pipeline";
     fs::create_directory(isolated);
@@ -1067,9 +1135,15 @@ static void testNativeCandidateKeypad(const fs::path& model, const fs::path& roo
 int main(int argc, char** argv) {
     @autoreleasepool {
         try {
-            require(argc == 3, "usage: GuanyinmaMacAdapterTests MODEL TEMP_PROFILE_DIRECTORY");
+            bool enterOnly = argc == 4 && std::string(argv[3]) == "--enter";
+            require(argc == 3 || enterOnly, "usage: GuanyinmaMacAdapterTests MODEL TEMP_PROFILE_DIRECTORY");
             const fs::path model = argv[1], root = argv[2];
             require(fs::is_directory(root), "test profile directory must exist");
+            testEnterConfirmation(model, root);
+            if (enterOnly) {
+                std::cout << "Enter confirmation: " << checks << " checks passed." << std::endl;
+                return 0;
+            }
             testFactory(model, root);
             testNativePhoneticLayoutNames(model, root);
             testSmart(model, root);

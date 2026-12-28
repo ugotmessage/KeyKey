@@ -52,7 +52,7 @@ def openssl_prefix(args):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--suite", choices=("integration", "all", "adapter", "archive"), default="integration")
+    parser.add_argument("--suite", choices=("integration", "all", "adapter", "archive", "enter"), default="integration")
     parser.add_argument("--cargo", default=os.environ.get("CARGO", "cargo"))
     parser.add_argument("--library", type=Path, help="Use an already built Guanyinma static library")
     parser.add_argument("--bundled-sqlite", action="store_true")
@@ -100,7 +100,7 @@ def main():
             (path / "Headers").symlink_to(SOURCE / "Frameworks" / framework / "Headers",
                                          target_is_directory=True)
         compiler = shlex.split(os.environ.get("CXX", "xcrun clang++"))
-        if args.suite in ("all", "adapter"):
+        if args.suite in ("all", "adapter", "enter"):
             tables = []
             c_compiler = shlex.split(os.environ.get("CC", "xcrun clang"))
             for name in ("VXHCTC2SCTable", "VXHCSC2TCTable"):
@@ -128,7 +128,7 @@ def main():
             ])
             profiles = tmp / "profiles"
             profiles.mkdir()
-            run([str(executable), str(MODEL), str(profiles)])
+            run([str(executable), str(MODEL), str(profiles)] + (["--enter"] if args.suite == "enter" else []))
         if args.suite in ("all", "integration"):
             executable = tmp / "GuanyinmaMacPackageTests"
             run(compiler + [

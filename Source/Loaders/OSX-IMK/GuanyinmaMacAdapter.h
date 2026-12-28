@@ -9,6 +9,17 @@
 #include <functional>
 #include <string>
 
+// PV runs around filters synchronously inside handleKeyEvent. Scope the
+// confirmation to this dispatch, including early returns and nested hosts.
+class GuanyinmaCommitScope {
+    OpenVanilla::OVCandidateService* previous;
+public:
+    GuanyinmaCommitScope(const OpenVanilla::OVKey& key, OpenVanilla::OVCandidateService* service);
+    ~GuanyinmaCommitScope();
+    GuanyinmaCommitScope(const GuanyinmaCommitScope&) = delete;
+    GuanyinmaCommitScope& operator=(const GuanyinmaCommitScope&) = delete;
+};
+
 struct GuanyinmaMacCapsLockPreferences {
     bool ignoreInChinese = false;
     bool shiftFollowsCapsLock = false;

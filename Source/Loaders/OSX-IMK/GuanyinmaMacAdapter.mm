@@ -29,6 +29,31 @@ bool GuanyinmaSupportsInputMethod(const std::string& identifier)
 
 using namespace OpenVanilla;
 
+static thread_local OVCandidateService* confirmingService = nullptr;
+
+static bool IsPlainEnter(const OVKey& key)
+{
+    return (key.keyCode() == OVKeyCode::Return || key.keyCode() == OVKeyCode::MacEnter) &&
+        !key.isCombinedFunctionKey() && !key.isShiftPressed();
+}
+
+GuanyinmaCommitScope::GuanyinmaCommitScope(const OVKey& key, OVCandidateService* service)
+    : previous(confirmingService)
+{
+    confirmingService = nullptr;
+    if (!IsPlainEnter(key)) return;
+    auto* panels = dynamic_cast<PVCandidateService*>(service);
+    // Enter inside an active list is a manual selection, not a final commit.
+    if (panels && (panels->accessVerticalCandidatePanel()->isInControl() ||
+                   panels->accessHorizontalCandidatePanel()->isInControl())) return;
+    confirmingService = service;
+}
+
+GuanyinmaCommitScope::~GuanyinmaCommitScope()
+{
+    confirmingService = previous;
+}
+
 namespace {
 
 static NSString* NativeString(const std::string& value)
@@ -574,6 +599,19 @@ public:
             reportError(service);
             return true;
         }
+        // First-tone input can still be phonetic when Return is pressed.
+        // Finish only a successful conversion; never replay a commit or error.
+        if (IsSmart(m_identifier) && IsPlainEnter(*key) && !reading->isEmpty()) {
+            NSDictionary* effects = m_snapshot[@"effects"];
+            if ([effects[@"handled"] boolValue] && ![effects[@"beep"] boolValue] &&
+                ![effects[@"commit"] length] && ![m_snapshot[@"reading"] length] &&
+                [m_snapshot[@"composition"] length] && ![m_snapshot[@"candidates"] count] &&
+                !apply(operation)) {
+                render(reading, composing, candidates, service, false);
+                reportError(service);
+                return true;
+            }
+        }
         return render(reading, composing, candidates, service);
     }
 
@@ -1074,7 +1112,9 @@ public:
     explicit GuanyinmaAssociatedPhraseQuery(const std::string& path)
         : m_path(path), m_database(NULL) {}
     virtual ~GuanyinmaAssociatedPhraseQuery() { guanyinma_database_close(&m_database); }
-    virtual bool isActive(OVCandidateService*) const { return true; }
+    virtual bool isActive(OVCandidateService* service) const {
+        return !confirmingService || confirmingService != service;
+    }
     virtual bool lookup(const std::string& head, const std::vector<std::string>& collections,
         std::vector<std::string>& candidates, std::string& error)
     {
