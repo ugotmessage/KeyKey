@@ -2072,6 +2072,43 @@ mod tests {
     }
 
     #[test]
+    fn nbest_keeps_earlier_homophones_when_later_words_vary() {
+        let fixture = TestModel::new(
+            &[
+                ("a", "市", -1., 0.),
+                ("a", "試", -2.2, 0.),
+                ("b", "場", -1., 0.),
+                ("ab", "市場", -1.1, 0.),
+                ("ab", "試場", -2.4, 0.),
+                ("c", "很", -1., 0.),
+                ("d", "緊", -1., 0.),
+                ("d", "僅", -1.02, 0.),
+                ("d", "今", -1.03, 0.),
+                ("d", "金", -1.04, 0.),
+                ("e", "張", -1., 0.),
+                ("de", "緊張", -1.05, 0.),
+            ],
+            &[],
+            &[],
+        );
+        let db = fixture.open();
+        let mut graph = SmartGraph::new();
+        graph
+            .set_user_data(&db, &UserSnapshot::default(), learned_options())
+            .unwrap();
+        for q in ["a", "b", "c", "d", "e"] {
+            insert(&mut graph, &db, q);
+        }
+        let list = graph.nbest(3);
+        assert_eq!(list.paths[0].text, graph.text());
+        assert!(
+            list.paths.iter().any(|p| p.text.contains("試場")),
+            "{:?}",
+            list.paths.iter().map(|p| &p.text).collect::<Vec<_>>()
+        );
+    }
+
+    #[test]
     fn right_context_breaks_an_ambiguous_pair_without_replacing_manual_choices() {
         let fixture = TestModel::new(
             &[
