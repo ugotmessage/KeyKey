@@ -1,0 +1,9 @@
+load_ms 2266.048416
+warm_ms 0 67.280458
+warm_ms 1 17.186
+warm_ms 2 17.309875
+warm_ms 3 18.054334
+validation 32
+hold100 100
+hold24 24
+data 257
