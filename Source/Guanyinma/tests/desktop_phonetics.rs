@@ -544,3 +544,28 @@ fn space_for_an_omitted_phrase_ending_in_an_explicit_tone_inserts_one_blank() {
         assert!(opened.candidates.iter().any(|text| text == "丁"));
     }
 }
+
+#[test]
+fn mixed_terms_and_competing_boundaries_use_composition_context() {
+    for (before, latin, after, expected) in [
+        ("ji3fm4x8 ", "k", "vu04tj x96d04", "我去拉k線出來看"),
+        ("", "", "m4gk4cjo4g4", "預設會是"),
+        ("", "", "gk4cjo4g4", "社會是"),
+        ("", "", "vu04tj ", "現出"),
+    ] {
+        let mut input = session(BopomofoLayout::Standard, false);
+        type_keys(&mut input, before);
+        for letter in latin.chars() {
+            input
+                .apply(InputOperation::Character {
+                    text: letter.to_string(),
+                    modifiers: Modifiers {
+                        shift: true,
+                        ..Modifiers::default()
+                    },
+                })
+                .unwrap();
+        }
+        assert_eq!(type_keys(&mut input, after).composition, expected);
+    }
+}

@@ -748,9 +748,101 @@ impl SmartGraph {
             right += 1;
         }
         (
-            self.readings[left..start].concat(),
+            if left == start && start > 0 && node.span == 1 {
+                let alias = self.ascii_prefix(start);
+                if Self::terms().contains_key(alias.as_str()) {
+                    format!("@{alias}")
+                } else if !alias.is_empty() {
+                    // Never persist arbitrary Latin text or conflate it with BOS.
+                    "@unknown".to_owned()
+                } else {
+                    String::new()
+                }
+            } else {
+                self.readings[left..start].concat()
+            },
             self.readings[end..right].concat(),
         )
+    }
+
+    // Only read consecutive in-composition ASCII letters. Never query host text.
+    fn ascii_prefix(&self, end: usize) -> String {
+        let mut prefix = String::new();
+        for reading in self.readings[..end].iter().rev() {
+            let Some(letter) = reading
+                .strip_prefix("_passthru_")
+                .and_then(|s| s.strip_suffix(' '))
+            else {
+                break;
+            };
+            if letter.len() != 1 || !letter.as_bytes()[0].is_ascii_alphabetic() {
+                break;
+            }
+            prefix.insert(0, letter.as_bytes()[0].to_ascii_uppercase() as char);
+            if prefix.len() > 5 {
+                break;
+            }
+        }
+        prefix
+    }
+
+    fn terms() -> &'static HashMap<&'static str, Vec<&'static str>> {
+        static TERMS: std::sync::LazyLock<HashMap<&str, Vec<&str>>> =
+            std::sync::LazyLock::new(|| {
+                include_str!("context-terms.tsv")
+                    .lines()
+                    .filter_map(|line| line.split_once('\t'))
+                    .map(|(key, words)| (key, words.split_whitespace().collect()))
+                    .collect()
+            });
+        &TERMS
+    }
+
+    fn term_hint<'a>(&self, node: &'a Node, previous: &str) -> Option<&'a str> {
+        if node.start == 0
+            || node.start > self.len()
+            || node.overridden.is_some()
+            || is_special_query(&node.query)
+        {
+            return None;
+        }
+        // Disambiguate near-tied verbs only before a recognised mixed term.
+        if node.span == 1
+            && self
+                .readings
+                .get(node.start)
+                .is_some_and(|s| s.starts_with("_passthru_"))
+        {
+            let end = node.start + 1;
+            if let Some(words) = Self::terms().get(self.ascii_prefix(end).as_str()) {
+                if self.nodes.iter().any(|n| {
+                    n.start == end + 1
+                        && n.unigrams
+                            .iter()
+                            .any(|u| words.contains(&u.current.as_str()))
+                }) {
+                    let first = node.unigrams.first()?;
+                    if let Some(verb) = node.unigrams.iter().find(|u| {
+                        matches!(u.current.as_str(), "拉" | "畫" | "看" | "查")
+                            && u.probability + 0.1 >= first.probability
+                    }) {
+                        return Some(&verb.current);
+                    }
+                }
+            }
+        }
+        let prefix;
+        let key = if previous.len() == 1 && previous.as_bytes()[0].is_ascii_alphabetic() {
+            prefix = self.ascii_prefix(node.start - 1);
+            prefix.as_str()
+        } else {
+            previous
+        };
+        let words = Self::terms().get(key)?;
+        words
+            .iter()
+            .copied()
+            .find(|word| node.unigrams.iter().any(|u| u.current == *word))
     }
 
     fn context_vote(&self, node: &Node) -> Option<String> {
@@ -767,6 +859,10 @@ impl SmartGraph {
             let Some((l, r)) = row.previous.split_once('!') else {
                 continue;
             };
+            // Boundary corrections need the same neighbours, including empty sides.
+            if (node.span == 1 || node.unigrams.len() == 1) && (l != left || r != right) {
+                continue;
+            }
             let strength = usize::from(!left.is_empty() && l == left)
                 + usize::from(!right.is_empty() && r == right);
             if strength == 0 || strength < best {
@@ -780,9 +876,10 @@ impl SmartGraph {
                 row.probability.clamp(0., 1000.) as u32;
         }
         let total: u32 = votes.values().sum();
-        votes
-            .into_iter()
-            .find_map(|(value, count)| (count * 2 > total).then(|| value.to_owned()))
+        votes.into_iter().find_map(|(value, count)| {
+            (count * 2 > total && (count >= 2 || (node.span > 1 && node.unigrams.len() > 1)))
+                .then(|| value.to_owned())
+        })
     }
 
     fn right_choices(&self, path: &GraphPath) -> HashMap<usize, String> {
@@ -797,7 +894,10 @@ impl SmartGraph {
             return choices;
         }
         for (i, node) in self.nodes.iter().enumerate() {
-            if node.span < 2 || node.overridden.is_some() || node.unigrams.len() < 2 {
+            if node.overridden.is_some()
+                || node.unigrams.is_empty()
+                || is_special_query(&node.query)
+            {
                 continue;
             }
             if node.start == 0 || node.end() > self.len() + 1 {
@@ -866,6 +966,16 @@ impl SmartGraph {
                     if score < graph.maximum_probability {
                         text.clone_from(choice);
                         score = graph.maximum_probability;
+                    }
+                }
+                // A dictionary hint cannot displace a manual or learned choice.
+                if graph.use_bigrams
+                    && !right.contains_key(&index)
+                    && score < graph.maximum_probability
+                {
+                    if let Some(word) = graph.term_hint(node, previous) {
+                        text = word.to_owned();
+                        score = (score + 2.4).min(graph.maximum_probability);
                     }
                 }
                 let mut tail = walk(graph, node.end(), &text, right, memo);
@@ -1023,14 +1133,19 @@ impl SmartGraph {
         let eligible = learn && !is_special_query(&candidate.query);
         let contextual = eligible
             && self.phrase_context()
-            && candidate.span >= 2
-            && self.nodes[index].unigrams.len() > 1
+            && ((candidate.span >= 2 && self.nodes[index].unigrams.len() > 1)
+                || self.nodes.iter().any(|other| {
+                    other.span > 1
+                        && other.start < self.nodes[index].end()
+                        && other.end() > start
+                        && (other.start != start || other.span != candidate.span)
+                }))
             && !contains_bopomofo(&candidate.text);
         let mut scoped = false;
         if contextual {
             let (left, right) = self.context_window(&self.nodes[index]);
-            scoped = !left.is_empty() || !right.is_empty();
-            if scoped {
+            scoped = !right.is_empty() || (candidate.span >= 2 && !left.is_empty());
+            if scoped && left != "@unknown" {
                 // One row per choice in the existing bounded Bigram cache.
                 // Store a count only in this namespace, never in model rows.
                 let previous = format!("{left}!{right}");
@@ -1806,6 +1921,43 @@ mod tests {
             ..LearningOptions::default()
         }
     }
+    #[test]
+    fn repeated_boundary_correction_beats_competing_phrase_after_reload() {
+        let fixture = TestModel::new(
+            &[
+                ("a", "線", -2., 0.),
+                ("b", "出", -3., 0.),
+                ("ab", "現出", -4., 0.),
+            ],
+            &[],
+            &[],
+        );
+        let db = fixture.open();
+        let mut data = UserSnapshot::default();
+        for expected in ["現出", "現出", "線出"] {
+            let mut graph = SmartGraph::new();
+            graph.set_user_data(&db, &data, learned_options()).unwrap();
+            for q in ["a", "b"] {
+                insert(&mut graph, &db, q);
+            }
+            assert_eq!(graph.text(), expected);
+            let choice = graph
+                .candidates_at(0, false)
+                .into_iter()
+                .find(|c| c.text == "線")
+                .unwrap();
+            assert!(graph.select(&choice));
+            data.bigrams = graph.user.bigrams.clone();
+            assert!(graph.user.overrides.is_empty());
+        }
+        let mut graph = SmartGraph::new();
+        graph.set_user_data(&db, &data, learned_options()).unwrap();
+        for q in ["_passthru_x ", "a", "b"] {
+            insert(&mut graph, &db, q);
+        }
+        assert_eq!(graph.text(), "x現出");
+    }
+
     #[test]
     fn joint_context_keeps_votes_across_reloads_and_respects_manual_choices() {
         let fixture = TestModel::new(
