@@ -63,6 +63,10 @@ bool GuanyinmaPrepareCandidatePanelForKey(const OpenVanilla::OVKey* key,
 bool GuanyinmaSetEnglishModeForService(OpenVanilla::OVCandidateService* candidateService,
     bool enabled, std::string* error = NULL);
 
+// Foreground app identity only. Never reads host document text.
+bool GuanyinmaSetAppIdentifierForActiveSessions(const char* appIdentifier,
+    std::string* error = NULL);
+
 // Standalone package with the four existing input method identifiers and the
 // associated-phrase frontend. It never creates Manjusri or Generic engines.
 // The loader initializes/owns the package and owns every returned module.

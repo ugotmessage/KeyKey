@@ -1,0 +1,9 @@
+set	variant	n	first	sentence	p50_ms	p95_ms	notes
+validation	phase-b	32	26	21	15.13	28.80	same accuracy as Phase A; 32-set p50 stays above 13 as in Phase A
+hold100	phase-b	100	77	73	11.40	18.04	blind replay; cold start unchanged from Phase A
+data	phase-b	257	215	177	11.27	14.12	cold start
+learn	phase-b	257	221	180	10.81	18.19	after one selection pass
+articles	phase-b	131	124	-	-	-	v5 excerpt first-place
+same1	phase-b	16	16	-	-	-	manual selection retained
+same2	phase-b	16	16	-	-	-	manual selection retained
+same3	phase-b	16	16	-	-	-	manual selection retained

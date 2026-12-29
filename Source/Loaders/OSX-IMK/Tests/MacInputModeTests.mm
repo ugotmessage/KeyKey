@@ -72,6 +72,9 @@ struct FakeContext {
 };
 static bool coreEnglish = false, rejectCoreMode = false;
 static NSUInteger coreModeRequests;
+static bool GuanyinmaSetAppIdentifierForActiveSessions(const char*, std::string*) {
+    return true;
+}
 static bool GuanyinmaSetEnglishModeForService(OVCandidateService* service, bool enabled,
     std::string* error) {
     ++coreModeRequests;

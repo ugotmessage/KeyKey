@@ -1,0 +1,9 @@
+set	variant	n	first	sentence	p50_ms	p95_ms	notes
+validation	frozen	32	26	21	13.85	20.13	tuned only on this frozen set
+hold100	frozen	100	77	73	11.24	16.13	blind replay after freeze
+data	frozen	257	215	177	11.78	15.00	cold start
+learn	frozen	257	221	180	12.10	16.13	after one selection pass
+articles	frozen	131	124	-	-	-	v5 excerpt first-place
+same1	frozen	16	16	-	-	-	manual selection retained
+same2	frozen	16	16	-	-	-	manual selection retained
+same3	frozen	16	16	-	-	-	manual selection retained

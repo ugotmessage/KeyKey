@@ -727,6 +727,17 @@ public:
     {
         return m_active && service && service == m_ownerCandidateService;
     }
+    bool isActive() const { return m_active; }
+
+    bool setAppIdentifier(const char* appIdentifier, std::string* error)
+    {
+        NSString* value = appIdentifier ? [NSString stringWithUTF8String:appIdentifier] : @"";
+        if (!value) return Reject(error, "app identifier must be valid UTF-8");
+        if (!apply([NSDictionary dictionaryWithObjectsAndKeys:
+                @"set_app", @"type", value, @"app_id", nil]))
+            return Reject(error, m_error);
+        return true;
+    }
 
     bool setEnglishMode(bool enabled, std::string* error)
     {
@@ -1330,6 +1341,16 @@ bool GuanyinmaSetEnglishModeForService(OVCandidateService* candidateService,
         if (s_contexts[i - 1]->ownsActiveService(candidateService))
             return s_contexts[i - 1]->setEnglishMode(enabled, error);
     return true;
+}
+
+bool GuanyinmaSetAppIdentifierForActiveSessions(const char* appIdentifier, std::string* error)
+{
+    if (error) error->clear();
+    bool ok = true;
+    for (GuanyinmaContext* context : s_contexts)
+        if (!context->setAppIdentifier(appIdentifier, error))
+            ok = false;
+    return ok;
 }
 
 OVModulePackage* GuanyinmaCreateModulePackage(const std::string& modelPath,

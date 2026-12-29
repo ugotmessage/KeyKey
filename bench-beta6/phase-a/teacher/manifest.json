@@ -1,0 +1,15 @@
+{
+  "groups_total": 85,
+  "words_total": 188,
+  "dropped_non_2char_or_oov_fol": 212,
+  "dropped_non_2char_or_oov_pre": 254,
+  "dropped_intra_group_fol_collisions": 268,
+  "dropped_intra_group_pre_collisions": 241,
+  "homophone_verified_groups": 80,
+  "homophone_near_groups": 5,
+  "output_followers_rows": 188,
+  "output_followers_total_pairs": 5426,
+  "output_terms_rows": 92,
+  "output_pmi_supplement_rows": 11669,
+  "output_domains_tw_rows": 2902
+}

@@ -1,0 +1,5 @@
+variant	hold100_first	hold100_sentence	data_first	data_sentence	articles_first	data_p50_ms	data_p95_ms
+baseline	69	68	204	168	124	11.69	15.01
+coverage	69	68	204	168	124	11.54	14.33
+tables	73	70	211	173	124	11.98	15.82
+pmi	77	73	215	177	124	11.78	15.00

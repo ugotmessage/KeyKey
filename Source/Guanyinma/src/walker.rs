@@ -33,6 +33,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 */
 
 //! macOS Manjusri graph and candidate selection.
+mod phase_b;
 pub mod rerank;
 use crate::candidate_filter::CandidateFilter;
 use crate::database::{Bigram, DatabaseError, ModelDatabase, Table, Unigram};
@@ -40,6 +41,7 @@ use crate::learning::LearningOptions;
 use crate::user_store::{CandidateOverride, UserChange, UserSnapshot};
 use serde::Serialize;
 use std::collections::{BTreeMap, HashMap, HashSet, VecDeque};
+use std::time::Instant;
 
 const MAXIMUM_SPAN: usize = 8;
 const OVERRIDE_SCORE: f64 = 100.0;
@@ -188,6 +190,8 @@ pub struct SmartGraph {
     learning: LearningOptions,
     pending: Vec<UserChange>,
     maximum_probability: f64,
+    app_bucket: String,
+    session_words: VecDeque<(String, Instant)>,
 }
 impl Default for SmartGraph {
     fn default() -> Self {
@@ -214,6 +218,8 @@ impl SmartGraph {
             learning: LearningOptions::default(),
             pending: Vec::new(),
             maximum_probability: -0.0000001,
+            app_bucket: String::new(),
+            session_words: VecDeque::new(),
         }
     }
     pub fn clear(&mut self) {
@@ -238,6 +244,29 @@ impl SmartGraph {
             self.use_bigrams = enabled;
             self.update();
         }
+    }
+    /// Bucket later contextual votes by the foreground app. Empty keeps the
+    /// global namespace so existing probes and non-macOS hosts stay unchanged.
+    pub fn set_app_id(&mut self, app_id: &str) {
+        let bucket = phase_b::app_bucket(app_id);
+        if self.app_bucket != bucket {
+            self.app_bucket = bucket;
+            if !self.readings.is_empty() {
+                self.update();
+            }
+        }
+    }
+    /// Record committed winning words in the in-memory session cache. Never
+    /// writes the user store or keeps a sentence.
+    pub(crate) fn remember_session_path(&mut self) {
+        let now = Instant::now();
+        phase_b::prune_session(&mut self.session_words, now);
+        for segment in self.segments() {
+            if segment.text.chars().any(|ch| !ch.is_ascii()) {
+                self.session_words.push_back((segment.text, now));
+            }
+        }
+        phase_b::prune_session(&mut self.session_words, now);
     }
     /// Refresh a user-data view without replacing explicit selections in the
     /// current composition. A persistence acknowledgement alone does not rebuild
@@ -338,6 +367,78 @@ impl SmartGraph {
             });
         }
     }
+    fn remember_context_vote(
+        &mut self,
+        namespace: &str,
+        candidate: &SmartCandidate,
+        left: &str,
+        right: &str,
+    ) {
+        let previous = format!("{left}!{right}");
+        let qstring = format!(
+            "{}{previous}!{}",
+            self.vote_prefix(namespace, &candidate.query),
+            candidate.text
+        );
+        let count = self
+            .user
+            .bigrams
+            .iter()
+            .find(|row| row.qstring == qstring)
+            .map_or(0., |row| row.probability);
+        self.remember_bigram(Bigram {
+            qstring,
+            previous,
+            current: candidate.text.clone(),
+            probability: (count + 1.).min(1000.),
+        });
+    }
+    fn penalize_context_vote(
+        &mut self,
+        namespace: &str,
+        candidate: &SmartCandidate,
+        rejected: &str,
+        left: &str,
+        right: &str,
+    ) {
+        let previous = format!("{left}!{right}");
+        let keys = [format!(
+            "{}{previous}!{rejected}",
+            self.vote_prefix(namespace, &candidate.query)
+        )];
+        for qstring in keys {
+            if let Some(row) = self.user.bigrams.iter().find(|row| row.qstring == qstring) {
+                let next = (row.probability - 1.).max(0.);
+                self.remember_bigram(Bigram {
+                    qstring,
+                    previous: previous.clone(),
+                    current: rejected.to_owned(),
+                    probability: next,
+                });
+            }
+        }
+    }
+    fn has_cached_choice(&self, node: &Node, current: &str) -> bool {
+        self.learning.candidate_overrides
+            && self.user.overrides.iter().any(|row| {
+                row.qstring == node.query && row.current == current && !row.current.is_empty()
+            })
+    }
+    fn session_choice(&self, node: &Node, current: &str) -> Option<String> {
+        if self.session_words.is_empty() || node.unigrams.len() < 2 {
+            return None;
+        }
+        let now = Instant::now();
+        let current_weight = phase_b::session_weight(&self.session_words, current, now);
+        let leader = node.unigrams.first()?;
+        node.unigrams.iter().take(5).find_map(|row| {
+            let weight = phase_b::session_weight(&self.session_words, &row.current, now);
+            (row.current != current
+                && weight > current_weight
+                && row.probability + 1.2 >= leader.probability)
+                .then(|| row.current.clone())
+        })
+    }
     fn remember_bigram(&mut self, row: Bigram) {
         self.user.bigrams.retain(|old| old.qstring != row.qstring);
         self.user.bigrams.push(row.clone());
@@ -383,6 +484,8 @@ impl SmartGraph {
                 }
             }
         }
+        rows.retain(|row| self.candidate_filter.accepts(&row.current));
+        Self::apply_lexicon_supplement(query, &mut rows);
         rows.retain(|row| self.candidate_filter.accepts(&row.current));
         rows.sort_by(|a, b| {
             b.probability
@@ -760,10 +863,50 @@ impl SmartGraph {
                     String::new()
                 }
             } else {
-                self.readings[left..start].concat()
+                let readings = self.readings[left..start].concat();
+                if readings.is_empty() && start > 0 {
+                    self.ascii_context(start)
+                } else {
+                    readings
+                }
             },
             self.readings[end..right].concat(),
         )
+    }
+
+    fn ascii_context(&self, end: usize) -> String {
+        let alias = self.ascii_prefix(end);
+        if Self::terms().contains_key(alias.as_str()) {
+            format!("@{alias}")
+        } else if !alias.is_empty() {
+            "@unknown".to_owned()
+        } else {
+            String::new()
+        }
+    }
+
+    /// Skip one function word so 「進入的試場」 can reuse 「進入試場」.
+    fn skip_window(&self, node: &Node) -> Option<(String, String)> {
+        let (left, right) = self.context_window(node);
+        let mut skip_left = left.clone();
+        let mut skip_right = right.clone();
+        if let Some(prev) = self.path.iter().find_map(|(index, text, _)| {
+            let other = &self.nodes[*index];
+            (other.end() == node.start).then_some((other, text.as_str()))
+        }) {
+            if prev.0.span == 1 && phase_b::is_function_word(prev.1) {
+                skip_left = self.context_window(prev.0).0;
+            }
+        }
+        if let Some(next) = self.path.iter().find_map(|(index, text, _)| {
+            let other = &self.nodes[*index];
+            (other.start == node.end()).then_some((other, text.as_str()))
+        }) {
+            if next.0.span == 1 && phase_b::is_function_word(next.1) {
+                skip_right = self.context_window(next.0).1;
+            }
+        }
+        (skip_left != left || skip_right != right).then_some((skip_left, skip_right))
     }
 
     // Only read consecutive in-composition ASCII letters. Never query host text.
@@ -785,6 +928,41 @@ impl SmartGraph {
             }
         }
         prefix
+    }
+
+    fn apply_lexicon_supplement(query: &str, rows: &mut Vec<Unigram>) {
+        static SUPPLEMENT: std::sync::LazyLock<Vec<(&'static str, &'static str, f64, f64)>> =
+            std::sync::LazyLock::new(|| {
+                include_str!("lexicon-supplement.tsv")
+                    .lines()
+                    .filter_map(|line| {
+                        let mut fields = line.split('\t');
+                        Some((
+                            fields.next()?,
+                            fields.next()?,
+                            fields.next()?.parse().ok()?,
+                            fields.next()?.parse().ok()?,
+                        ))
+                    })
+                    .collect()
+            });
+        for &(qstring, word, probability, backoff) in SUPPLEMENT.iter() {
+            if qstring != query {
+                continue;
+            }
+            if let Some(row) = rows.iter_mut().find(|row| row.current == word) {
+                if row.probability < probability {
+                    row.probability = probability;
+                }
+            } else {
+                rows.push(Unigram {
+                    qstring: query.into(),
+                    current: word.into(),
+                    probability,
+                    backoff,
+                });
+            }
+        }
     }
 
     fn terms() -> &'static HashMap<&'static str, Vec<&'static str>> {
@@ -920,14 +1098,114 @@ impl SmartGraph {
         let hit = hits.next()?;
         hits.next().is_none().then(|| hit.current.clone())
     }
+    #[cfg(not(feature = "corpus-pmi"))]
+    fn teacher_pmi(&self, node: &Node) -> Option<String> {
+        const GAP: f64 = 4.5;
+        if node.span != 2 || node.unigrams.len() < 2 {
+            return None;
+        }
+        type Table = HashMap<(&'static str, &'static str), f64>;
+        static LINKS: std::sync::LazyLock<Table> = std::sync::LazyLock::new(|| {
+            include_str!("context-pmi-supplement.tsv")
+                .lines()
+                .map(|line| {
+                    let mut fields = line.split('\t');
+                    (
+                        (fields.next().unwrap(), fields.next().unwrap()),
+                        fields.next().unwrap().parse().unwrap(),
+                    )
+                })
+                .collect()
+        });
+        let adjacent = |start| {
+            self.nodes
+                .iter()
+                .find(|n| n.start == start && n.span == 2)
+                .and_then(|n| n.unigrams.first())
+                .map(|u| u.current.as_str())
+                .unwrap_or("")
+        };
+        let left = adjacent(node.start.saturating_sub(2));
+        let right = adjacent(node.end());
+        let mut scores = node
+            .unigrams
+            .iter()
+            .take(5)
+            .map(|u| {
+                let word = u.current.as_str();
+                (
+                    word,
+                    LINKS.get(&(left, word)).copied().unwrap_or_default()
+                        + LINKS.get(&(word, right)).copied().unwrap_or_default(),
+                )
+            })
+            .collect::<Vec<_>>();
+        scores.sort_by(|a, b| b.1.total_cmp(&a.1));
+        (scores[0].1 > 0.0 && scores[0].1 - scores[1].1 >= GAP).then(|| scores[0].0.to_owned())
+    }
+    #[cfg(feature = "corpus-pmi")]
+    fn teacher_pmi(&self, _node: &Node) -> Option<String> {
+        None
+    }
 
     fn context_vote(&self, node: &Node) -> Option<String> {
         let (left, right) = self.context_window(node);
-        let prefix = format!("!ctx2!{}!", node.query);
+        self.vote_for(
+            node,
+            &self.vote_prefix("!ctx2!", &node.query),
+            &left,
+            &right,
+        )
+        .or_else(|| {
+            (!self.app_bucket.is_empty())
+                .then(|| self.vote_for(node, &format!("!ctx2!{}!", node.query), &left, &right))
+                .flatten()
+        })
+        .or_else(|| {
+            let (skip_left, skip_right) = self.skip_window(node)?;
+            self.vote_for(
+                node,
+                &self.vote_prefix("!ctx2!", &node.query),
+                &skip_left,
+                &skip_right,
+            )
+            .or_else(|| {
+                self.vote_for(
+                    node,
+                    &self.vote_prefix("!skip2!", &node.query),
+                    &skip_left,
+                    &skip_right,
+                )
+            })
+            .or_else(|| {
+                (!self.app_bucket.is_empty())
+                    .then(|| {
+                        self.vote_for(
+                            node,
+                            &format!("!ctx2!{}!", node.query),
+                            &skip_left,
+                            &skip_right,
+                        )
+                    })
+                    .flatten()
+            })
+        })
+    }
+
+    fn vote_prefix(&self, namespace: &str, query: &str) -> String {
+        if self.app_bucket.is_empty() {
+            format!("{namespace}{query}!")
+        } else {
+            format!("{namespace}{}!{query}!", self.app_bucket)
+        }
+    }
+
+    fn vote_for(&self, node: &Node, prefix: &str, left: &str, right: &str) -> Option<String> {
         let mut votes = BTreeMap::new();
         let mut best = 0;
-        for row in &self.user.bigrams {
-            if !row.qstring.starts_with(&prefix)
+        let len = self.user.bigrams.len();
+        for (index, row) in self.user.bigrams.iter().enumerate() {
+            if !row.qstring.starts_with(prefix)
                 || !node.unigrams.iter().any(|u| u.current == row.current)
             {
                 continue;
@@ -948,12 +1226,12 @@ impl SmartGraph {
                 votes.clear();
                 best = strength;
             }
-            *votes.entry(row.current.as_str()).or_insert(0u32) +=
-                row.probability.clamp(0., 1000.) as u32;
+            *votes.entry(row.current.as_str()).or_insert(0.) +=
+                row.probability.clamp(0., 1000.) * phase_b::recency_factor(index, len);
         }
-        let total: u32 = votes.values().sum();
+        let total: f64 = votes.values().sum();
         votes.into_iter().find_map(|(value, count)| {
-            (count * 2 > total && (count >= 2 || (node.span > 1 && node.unigrams.len() > 1)))
+            (count * 2. > total && (count >= 2. || (node.span > 1 && node.unigrams.len() > 1)))
                 .then(|| value.to_owned())
         })
     }
@@ -963,11 +1241,11 @@ impl SmartGraph {
         if !self.phrase_context() {
             return choices;
         }
-        let learned = self
-            .user
-            .bigrams
-            .iter()
-            .any(|r| r.qstring.starts_with("!right:") || r.qstring.starts_with("!ctx2!"));
+        let learned = self.user.bigrams.iter().any(|r| {
+            r.qstring.starts_with("!right:")
+                || r.qstring.starts_with("!ctx2!")
+                || r.qstring.starts_with("!skip2!")
+        });
         for (i, node) in self.nodes.iter().enumerate() {
             if node.overridden.is_some()
                 || node.unigrams.is_empty()
@@ -978,7 +1256,7 @@ impl SmartGraph {
             if node.start == 0 || node.end() > self.len() + 1 {
                 continue;
             }
-            if let Some(choice) = self.follower(node) {
+            if let Some(choice) = self.follower(node).or_else(|| self.teacher_pmi(node)) {
                 // Never split a correct longer segment just to give its suffix a bonus.
                 let covered = path.iter().any(|(j, text, _)| {
                     let segment = &self.nodes[*j];
@@ -1070,6 +1348,16 @@ impl SmartGraph {
                     if let Some(word) = graph.term_hint(node, previous) {
                         text = word.to_owned();
                         score = (score + 2.4).min(graph.maximum_probability);
+                    }
+                }
+                if graph.phrase_context()
+                    && node.overridden.is_none()
+                    && !graph.has_cached_choice(node, &text)
+                    && !right.contains_key(&index)
+                    && score < graph.maximum_probability
+                {
+                    if let Some(word) = graph.session_choice(node, &text) {
+                        text = word;
                     }
                 }
                 let mut tail = walk(graph, node.end(), &text, right, memo);
@@ -1216,10 +1504,17 @@ impl SmartGraph {
         }) else {
             return false;
         };
-        let first = self.nodes[index]
-            .unigrams
-            .first()
-            .map(|row| row.current.clone());
+        let first = self
+            .path
+            .iter()
+            .find(|(node, _, _)| *node == index)
+            .map(|(_, text, _)| text.clone())
+            .or_else(|| {
+                self.nodes[index]
+                    .unigrams
+                    .first()
+                    .map(|row| row.current.clone())
+            });
         // The first row may already be promoted by a prior explicit choice.
         // Reconfirming it should keep the learned preference, not erase it.
         let reconfirmed_preference =
@@ -1252,20 +1547,26 @@ impl SmartGraph {
             if scoped && left != "@unknown" {
                 // One row per choice in the existing bounded Bigram cache.
                 // Store a count only in this namespace, never in model rows.
-                let previous = format!("{left}!{right}");
-                let qstring = format!("!ctx2!{}!{previous}!{}", candidate.query, candidate.text);
-                let count = self
-                    .user
-                    .bigrams
-                    .iter()
-                    .find(|row| row.qstring == qstring)
-                    .map_or(0., |row| row.probability);
-                self.remember_bigram(Bigram {
-                    qstring,
-                    previous,
-                    current: candidate.text.clone(),
-                    probability: (count + 1.).min(1000.),
-                });
+                self.remember_context_vote("!ctx2!", candidate, &left, &right);
+                if let Some(rejected) = first.as_deref().filter(|text| *text != candidate.text) {
+                    self.penalize_context_vote("!ctx2!", candidate, rejected, &left, &right);
+                }
+                if let Some((skip_left, skip_right)) = self.skip_window(&self.nodes[index]) {
+                    if skip_left != "@unknown" {
+                        self.remember_context_vote("!skip2!", candidate, &skip_left, &skip_right);
+                        if let Some(rejected) =
+                            first.as_deref().filter(|text| *text != candidate.text)
+                        {
+                            self.penalize_context_vote(
+                                "!skip2!",
+                                candidate,
+                                rejected,
+                                &skip_left,
+                                &skip_right,
+                            );
+                        }
+                    }
+                }
             }
         }
         if eligible
@@ -2072,6 +2373,29 @@ mod tests {
     }
 
     #[test]
+    fn lexicon_supplement_raises_low_homophones_without_passing_the_leader() {
+        let rows: Vec<_> = include_str!("lexicon-supplement.tsv")
+            .lines()
+            .map(|line| {
+                let mut fields = line.split('\t');
+                (
+                    fields.next().unwrap(),
+                    fields.next().unwrap(),
+                    fields.next().unwrap().parse::<f64>().unwrap(),
+                )
+            })
+            .collect();
+        let trial = rows
+            .iter()
+            .find(|(_, word, _)| *word == "試場")
+            .expect("試場 floor");
+        let market = -3.624951145284176;
+        assert!(trial.2 < market);
+        assert!(trial.2 > -6.2408203001382745);
+        assert!(rows.iter().any(|(_, word, _)| *word == "配息"));
+    }
+
+    #[test]
     fn nbest_keeps_earlier_homophones_when_later_words_vary() {
         let fixture = TestModel::new(
             &[
@@ -2676,5 +3000,161 @@ mod tests {
         assert_eq!(graph.text(), "乙");
         assert_eq!(graph.readings(), ["b"]);
         assert!(graph.drain_user_changes().is_empty());
+    }
+
+    fn phrase_fixture() -> TestModel {
+        TestModel::new(
+            &[
+                ("a", "進", -5., 0.),
+                ("b", "入", -5., 0.),
+                ("ab", "進入", -2., 0.),
+                ("c", "的", -1., 0.),
+                ("d", "市", -5., 0.),
+                ("e", "場", -5., 0.),
+                ("de", "市場", -2., 0.),
+                ("de", "試場", -3.1, 0.),
+            ],
+            &[],
+            &[],
+        )
+    }
+
+    #[test]
+    fn skip_bigram_reuses_a_choice_across_one_function_word() {
+        let fixture = phrase_fixture();
+        let db = fixture.open();
+        let mut data = UserSnapshot::default();
+        let mut graph = SmartGraph::new();
+        graph.set_user_data(&db, &data, learned_options()).unwrap();
+        for q in ["a", "b", "d", "e"] {
+            insert(&mut graph, &db, q);
+        }
+        assert_eq!(graph.text(), "進入市場");
+        let choice = graph
+            .candidates_at(2, false)
+            .into_iter()
+            .find(|c| c.text == "試場")
+            .unwrap();
+        assert!(graph.select(&choice));
+        data.bigrams = graph.user.bigrams.clone();
+        assert!(data
+            .bigrams
+            .iter()
+            .any(|row| row.qstring.starts_with("!skip2!") || row.qstring.starts_with("!ctx2!")));
+
+        let mut replay = SmartGraph::new();
+        replay.set_user_data(&db, &data, learned_options()).unwrap();
+        for q in ["a", "b", "c", "d", "e"] {
+            insert(&mut replay, &db, q);
+        }
+        assert_eq!(replay.text(), "進入的試場");
+    }
+
+    #[test]
+    fn negative_adjustment_lets_one_reselection_overturn_the_previous_choice() {
+        let fixture = phrase_fixture();
+        let db = fixture.open();
+        let mut data = UserSnapshot::default();
+        let mut graph = SmartGraph::new();
+        graph.set_user_data(&db, &data, learned_options()).unwrap();
+        for q in ["a", "b", "d", "e"] {
+            insert(&mut graph, &db, q);
+        }
+        let market = graph
+            .candidates_at(2, false)
+            .into_iter()
+            .find(|c| c.text == "市場")
+            .unwrap();
+        assert!(graph.select(&market));
+        data.bigrams = graph.user.bigrams.clone();
+
+        let mut graph = SmartGraph::new();
+        graph.set_user_data(&db, &data, learned_options()).unwrap();
+        for q in ["a", "b", "d", "e"] {
+            insert(&mut graph, &db, q);
+        }
+        assert_eq!(graph.text(), "進入市場");
+        let trial = graph
+            .candidates_at(2, false)
+            .into_iter()
+            .find(|c| c.text == "試場")
+            .unwrap();
+        assert!(graph.select(&trial));
+        data.bigrams = graph.user.bigrams.clone();
+
+        let mut replay = SmartGraph::new();
+        replay.set_user_data(&db, &data, learned_options()).unwrap();
+        for q in ["a", "b", "d", "e"] {
+            insert(&mut replay, &db, q);
+        }
+        assert_eq!(replay.text(), "進入試場");
+    }
+
+    #[test]
+    fn session_cache_boosts_a_recent_word_without_writing_the_user_store() {
+        let fixture = phrase_fixture();
+        let db = fixture.open();
+        let mut graph = SmartGraph::new();
+        graph
+            .set_user_data(&db, &UserSnapshot::default(), learned_options())
+            .unwrap();
+        for q in ["d", "e"] {
+            insert(&mut graph, &db, q);
+        }
+        assert_eq!(graph.text(), "市場");
+        let trial = graph
+            .candidates_at(0, false)
+            .into_iter()
+            .find(|c| c.text == "試場")
+            .unwrap();
+        assert!(graph.select(&trial));
+        graph.remember_session_path();
+        graph
+            .set_user_data(&db, &UserSnapshot::default(), learned_options())
+            .unwrap();
+        graph.clear();
+        // Session adaptation is independent of the wiped user store.
+        for q in ["d", "e"] {
+            insert(&mut graph, &db, q);
+        }
+        assert_eq!(graph.text(), "試場");
+        assert!(graph.user.bigrams.is_empty());
+        assert!(graph.user.overrides.is_empty());
+    }
+
+    #[test]
+    fn app_bucket_keeps_contextual_votes_apart() {
+        let fixture = phrase_fixture();
+        let db = fixture.open();
+        let mut graph = SmartGraph::new();
+        graph
+            .set_user_data(&db, &UserSnapshot::default(), learned_options())
+            .unwrap();
+        graph.set_app_id("com.apple.dt.Xcode");
+        for q in ["a", "b", "d", "e"] {
+            insert(&mut graph, &db, q);
+        }
+        let trial = graph
+            .candidates_at(2, false)
+            .into_iter()
+            .find(|c| c.text == "試場")
+            .unwrap();
+        assert!(graph.select(&trial));
+        let data = UserSnapshot {
+            bigrams: graph.user.bigrams.clone(),
+            ..UserSnapshot::default()
+        };
+        assert!(data
+            .bigrams
+            .iter()
+            .any(|row| row.qstring.starts_with("!ctx2!developer!")));
+
+        let mut other = SmartGraph::new();
+        other.set_user_data(&db, &data, learned_options()).unwrap();
+        other.set_app_id("com.apple.Safari");
+        for q in ["a", "b", "d", "e"] {
+            insert(&mut other, &db, q);
+        }
+        assert_eq!(other.text(), "進入市場");
     }
 }

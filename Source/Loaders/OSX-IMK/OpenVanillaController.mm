@@ -525,6 +525,13 @@ static void OVCLaunchApplication(const string& value)
     // English is shared by the FE, while each Rust session owns its mode.
     // Reconcile an older context when focus returns from another text host.
     [self _syncEnglishModeToCore:OVCInputMode.english];
+    {
+        std::string error;
+        NSString* bundle = [sender bundleIdentifier];
+        if (!GuanyinmaSetAppIdentifierForActiveSessions(bundle ? [bundle UTF8String] : "", &error)) {
+            NSLog(@"Guanyinma app-bucket synchronization failed: %s", error.c_str());
+        }
+    }
 	
 	[[[NSApp delegate] symbolController] restoreWindowStatus];	
     [OpenVanillaController setActiveContext:self sender:sender];

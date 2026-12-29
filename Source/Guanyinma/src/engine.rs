@@ -182,6 +182,9 @@ pub struct SessionConfig {
     pub prime_smart_mandarin: bool,
     pub learning: LearningOptions,
     pub user_database: Option<String>,
+    /// Foreground app identity for per-app contextual votes. Empty keeps the
+    /// global learning namespace. The host sends a bundle identifier only.
+    pub app_id: Option<String>,
     pub traditional_selection_keys: Option<String>,
     pub table_selection_keys: Option<String>,
     pub cangjie: Option<TableOptions>,
@@ -198,6 +201,7 @@ impl Default for SessionConfig {
             prime_smart_mandarin: false,
             learning: LearningOptions::default(),
             user_database: None,
+            app_id: None,
             traditional_selection_keys: None,
             table_selection_keys: None,
             cangjie: None,
@@ -210,6 +214,13 @@ impl SessionConfig {
         self.smart.validate()?;
         for options in [self.cangjie, self.simplex].into_iter().flatten() {
             options.validate()?;
+        }
+        if let Some(app_id) = &self.app_id {
+            if app_id.len() > 200 || app_id.contains('\0') {
+                return Err(EngineError::InvalidInput(
+                    "app_id must be at most 200 bytes without NUL".into(),
+                ));
+            }
         }
         for keys in [&self.traditional_selection_keys, &self.table_selection_keys]
             .into_iter()
@@ -403,6 +414,10 @@ pub enum InputOperation {
     },
     Finish,
     Reset,
+    /// Update the foreground app bucket without reading host document text.
+    SetApp {
+        app_id: String,
+    },
 }
 impl InputOperation {
     pub fn character(value: char) -> Self {
@@ -429,6 +444,13 @@ impl InputOperation {
             if text.is_empty() || text.contains('\0') {
                 return Err(EngineError::InvalidInput(
                     "direct text must be nonempty without NUL".into(),
+                ));
+            }
+        }
+        if let Self::SetApp { app_id } = self {
+            if app_id.len() > 200 || app_id.contains('\0') {
+                return Err(EngineError::InvalidInput(
+                    "app_id must be at most 200 bytes without NUL".into(),
                 ));
             }
         }
@@ -676,6 +698,9 @@ impl InputSession {
             state,
         };
         result.state.smart.set_options(&result.config.smart);
+        if let Some(app_id) = &result.config.app_id {
+            result.state.smart.set_app_id(app_id);
+        }
         result.state.smart.set_user_data(
             &result.database,
             &result.state.user_data,
@@ -1633,6 +1658,10 @@ impl InputSession {
             }
             InputOperation::Finish => self.finish(effects),
             InputOperation::Reset => self.clear_composition(),
+            InputOperation::SetApp { app_id } => {
+                self.config.app_id = Some(app_id.clone());
+                self.state.smart.set_app_id(&app_id);
+            }
         }
         Ok(())
     }

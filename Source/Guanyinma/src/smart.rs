@@ -183,6 +183,9 @@ impl SmartState {
         }
     }
 
+    pub fn set_app_id(&mut self, app_id: &str) {
+        self.graph.set_app_id(app_id);
+    }
     pub fn set_user_data(
         &mut self,
         database: &ModelDatabase,
@@ -419,6 +422,7 @@ impl SmartState {
 
     pub fn finish(&mut self, effects: &mut Effects) {
         effects.commit.push_str(&self.visible_text());
+        self.graph.remember_session_path();
         self.clear();
     }
 
