@@ -658,10 +658,16 @@ public:
             reportError(service);
             return true;
         }
+        NSDictionary *before = IsSmart(m_identifier) ? [[m_snapshot retain] autorelease] : nil;
         if (!apply([NSDictionary dictionaryWithObjectsAndKeys:@"select", @"type",
             [NSNumber numberWithUnsignedLongLong:index % pageSize], @"index", nil])) {
             reportError(service);
             return true;
+        }
+        // The optional observer sees only successful explicit Smart selections.
+        Class reviewer = NSClassFromString(@"HHCorrectionReview");
+        if (before && [reviewer respondsToSelector:@selector(review:)]) {
+            [reviewer performSelector:@selector(review:) withObject:@{@"snapshot":before, @"index":@(index)}];
         }
         render(reading, composing, candidates, service);
         return true;

@@ -845,6 +845,36 @@ impl SmartGraph {
             .find(|word| node.unigrams.iter().any(|u| u.current == *word))
     }
 
+    // Disambiguate only when one candidate has a known two-syllable follower.
+    // Use the unmodified graph, so the hint cannot feed back into itself.
+    fn follower(&self, node: &Node) -> Option<String> {
+        static LINKS: std::sync::LazyLock<HashMap<&str, Vec<&str>>> =
+            std::sync::LazyLock::new(|| {
+                include_str!("context-followers.tsv")
+                    .lines()
+                    .filter_map(|line| line.split_once('\t'))
+                    .map(|(k, v)| (k, v.split_whitespace().collect()))
+                    .collect()
+            });
+        if node.span != 2 || node.unigrams.len() < 2 || node.end() > self.len() {
+            return None;
+        }
+        let next = self
+            .nodes
+            .iter()
+            .find(|n| n.start == node.end() && n.span == 2 && n.overridden.is_none())?;
+        let mut hits = node.unigrams.iter().filter(|row| {
+            LINKS.get(row.current.as_str()).is_some_and(|terms| {
+                next.unigrams
+                    .iter()
+                    .take(2)
+                    .any(|r| terms.contains(&r.current.as_str()))
+            })
+        });
+        let hit = hits.next()?;
+        hits.next().is_none().then(|| hit.current.clone())
+    }
+
     fn context_vote(&self, node: &Node) -> Option<String> {
         let (left, right) = self.context_window(node);
         let prefix = format!("!ctx2!{}!", node.query);
@@ -884,15 +914,14 @@ impl SmartGraph {
 
     fn right_choices(&self, path: &GraphPath) -> HashMap<usize, String> {
         let mut choices = HashMap::new();
-        if !self.phrase_context()
-            || !self
-                .user
-                .bigrams
-                .iter()
-                .any(|r| r.qstring.starts_with("!right:") || r.qstring.starts_with("!ctx2!"))
-        {
+        if !self.phrase_context() {
             return choices;
         }
+        let learned = self
+            .user
+            .bigrams
+            .iter()
+            .any(|r| r.qstring.starts_with("!right:") || r.qstring.starts_with("!ctx2!"));
         for (i, node) in self.nodes.iter().enumerate() {
             if node.overridden.is_some()
                 || node.unigrams.is_empty()
@@ -901,6 +930,25 @@ impl SmartGraph {
                 continue;
             }
             if node.start == 0 || node.end() > self.len() + 1 {
+                continue;
+            }
+            if let Some(choice) = self.follower(node) {
+                // Never split a correct longer segment just to give its suffix a bonus.
+                let covered = path.iter().any(|(j, text, _)| {
+                    let segment = &self.nodes[*j];
+                    segment.start <= node.start
+                        && segment.end() >= node.end()
+                        && text
+                            .chars()
+                            .skip(node.start - segment.start)
+                            .take(node.span)
+                            .eq(choice.chars())
+                });
+                if !covered {
+                    choices.insert(i, choice);
+                }
+            }
+            if !learned {
                 continue;
             }
             if let Some(choice) = self.context_vote(node) {
@@ -1070,11 +1118,21 @@ impl SmartGraph {
             }
         }
         // Align the list with the winning phrase at the requested boundary.
-        // Leave single-character and Bigram-only workflows unchanged.
+        // Promote a single character only with explicit, learned or mixed-term evidence.
         if self.phrase_context() && !single_character {
             for (i, text, _) in &self.path {
                 let n = &self.nodes[*i];
-                if n.span >= 2
+                if n.start == 0 || n.start > self.len() {
+                    continue;
+                }
+                if (n.span >= 2
+                    || (n.span == 1
+                        && result.first().is_some_and(|c| c.span > 1)
+                        && (n.overridden.is_some()
+                            || self.context_vote(n).is_some()
+                            || (n.start > 1
+                                && Self::terms()
+                                    .contains_key(self.ascii_prefix(n.start - 1).as_str())))))
                     && (if cursor_at_end {
                         n.end() == at
                     } else {
@@ -1921,6 +1979,36 @@ mod tests {
             ..LearningOptions::default()
         }
     }
+    #[test]
+    fn right_context_breaks_an_ambiguous_pair_without_replacing_manual_choices() {
+        let fixture = TestModel::new(
+            &[
+                ("a", "城", -5., 0.),
+                ("b", "市", -5., 0.),
+                ("ab", "城市", -2., 0.),
+                ("ab", "程式", -3., 0.),
+                ("c", "語", -5., 0.),
+                ("d", "法", -5., 0.),
+                ("cd", "語法", -2., 0.),
+            ],
+            &[],
+            &[],
+        );
+        let db = fixture.open();
+        let mut graph = SmartGraph::new();
+        graph
+            .set_user_data(&db, &UserSnapshot::default(), learned_options())
+            .unwrap();
+        for q in ["a", "b", "c", "d"] {
+            insert(&mut graph, &db, q);
+        }
+        assert_eq!(graph.text(), "程式語法");
+        let options = graph.candidates_at(0, false);
+        assert_eq!(options[0].text, "程式");
+        assert!(graph.select(options.iter().find(|x| x.text == "城市").unwrap()));
+        assert_eq!(graph.text(), "城市語法");
+    }
+
     #[test]
     fn repeated_boundary_correction_beats_competing_phrase_after_reload() {
         let fixture = TestModel::new(

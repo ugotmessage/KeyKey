@@ -171,6 +171,51 @@ file for terms.
     [[window contentView] setNeedsDisplay:YES];
 }
 
+- (void)reviewSettings:(id)sender
+{
+    NSUserDefaults *prefs = [[[NSUserDefaults alloc] initWithSuiteName:@"io.github.ugotmessage.KeyKey.CorrectionReview"] autorelease];
+    NSAlert *alert = [[[NSAlert alloc] init] autorelease];
+    alert.messageText = @"FM 選字後分析（實驗功能）";
+    alert.informativeText = @"手動改選後，僅在引擎信心低於門檻時，使用本機 Apple Intelligence 分析本次組字。分數依候選數與斷詞估算，並非機率。只累計類別，不儲存句子、不改字。原有個人學習獨立運作。";
+    NSView *box = [[[NSView alloc] initWithFrame:NSMakeRect(0,0,320,188)] autorelease];
+    NSButton *enabled = [NSButton checkboxWithTitle:@"啟用本機 FM 分析（需 macOS 26 以上）" target:nil action:nil];
+    enabled.frame = NSMakeRect(0,162,320,22);
+    enabled.state = [prefs boolForKey:@"enabled"] ? NSControlStateValueOn : NSControlStateValueOff;
+    if (@available(macOS 26, *)) {} else { enabled.enabled = NO; }
+    [box addSubview:enabled];
+    NSPopUpButton *threshold = [[[NSPopUpButton alloc] initWithFrame:NSMakeRect(0,130,260,26) pullsDown:NO] autorelease];
+    for (NSNumber *n in @[@30,@50,@70,@90,@100]) {
+        [threshold addItemWithTitle:[NSString stringWithFormat:@"信心達 %@ 分時略過分析",n]];
+        threshold.lastItem.tag = n.integerValue;
+    }
+    [threshold selectItemWithTag:([prefs integerForKey:@"threshold"] ?: 70)];
+    [box addSubview:threshold];
+    NSString *summary = [NSString stringWithFormat:@"前文 %ld　後文 %ld　雙側 %ld\n斷詞 %ld　未確定 %ld　無法分析 %ld",
+        (long)[prefs integerForKey:@"preceding"],(long)[prefs integerForKey:@"following"],
+        (long)[prefs integerForKey:@"both"],(long)[prefs integerForKey:@"boundary"],
+        (long)[prefs integerForKey:@"uncertain"],(long)[prefs integerForKey:@"unavailable"]];
+    NSTextField *stats = [NSTextField wrappingLabelWithString:summary];
+    stats.frame = NSMakeRect(0,76,320,48);
+    [box addSubview:stats];
+    NSDictionary *tips = @{@"preceding":@"前文有助判斷。保留前面的詞一起選字。",
+        @"following":@"後文有助判斷。多打幾個字後再回頭選字。",
+        @"both":@"前後文都重要。保留完整詞組再選字。",
+        @"boundary":@"斷詞有誤。請在錯誤詞組的起點選取正確長度的字詞。",
+        @"uncertain":@"線索不足。可在相同語境重選，累積個人偏好。",
+        @"unavailable":@"分析未完成。請確認 Apple Intelligence 與繁體中文支援。"};
+    NSString *tip = tips[[prefs stringForKey:@"latest"] ?: @""] ?: @"尚無分析。手動改選後再打開此頁查看。";
+    NSTextField *hint = [NSTextField wrappingLabelWithString:[@"最近一次分析： " stringByAppendingString:tip]];
+    hint.frame = NSMakeRect(0,2,320,64);
+    [box addSubview:hint];
+    alert.accessoryView = box;
+    [alert addButtonWithTitle:@"儲存"];
+    [alert addButtonWithTitle:@"取消"];
+    if ([alert runModal] == NSAlertFirstButtonReturn) {
+        [prefs setInteger:threshold.selectedItem.tag forKey:@"threshold"];
+        [prefs setBool:enabled.state == NSControlStateValueOn forKey:@"enabled"];
+    }
+}
+
 - (void)addSidebar:(NSView *)container height:(CGFloat)height general:(BOOL)general
 {
     NSVisualEffectView *rail = [[[NSVisualEffectView alloc] initWithFrame:NSMakeRect(0, 0, 152, height)] autorelease];
@@ -198,6 +243,9 @@ file for terms.
         y -= 35;
     }
     if (!general) return;
+    NSButton *review = [NSButton buttonWithTitle:@"FM 選字後分析…" target:self action:@selector(reviewSettings:)];
+    review.frame = NSMakeRect(6,265,140,26);
+    [rail addSubview:review];
     NSPopUpButton *appearance = [[[NSPopUpButton alloc] initWithFrame:NSMakeRect(9, 165, 134, 26)
         pullsDown:NO] autorelease];
     NSString *locale = NSBundle.mainBundle.preferredLocalizations.firstObject;
@@ -257,7 +305,7 @@ file for terms.
 	
     if (!view) return;
     NSSize paneSize = [view frame].size;
-    CGFloat height = MAX(paneSize.height + 24, (view == _generalView ? 284 : 232) + [[[window toolbar] items] count] * 35);
+    CGFloat height = MAX(paneSize.height + 24, (view == _generalView ? 318 : 232) + [[[window toolbar] items] count] * 35);
     NSRect oldWindowFrame = [window frame];
     // AppKit includes this window's actual titlebar and toolbar metrics.
     // A fixed chrome height clips the bottom rows on newer macOS versions.
