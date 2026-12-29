@@ -166,7 +166,7 @@ impl SmartGraph {
                 && n.start <= self.len()
                 && (n.overridden.is_some()
                     || self.cached_selection(&n.query).is_some()
-                    || self.context_vote(n).is_some()
+                    || self.context_vote(n, &self.path).is_some()
                     || self
                         .user
                         .bigrams

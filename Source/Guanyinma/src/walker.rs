@@ -598,6 +598,8 @@ impl SmartGraph {
             true
         });
         self.readings.insert(index, query.into());
+        // Node indices in the previous path are invalid after the rebuild.
+        self.path.clear();
         if let Err(error) = self.build(db) {
             *self = before;
             return Err(error);
@@ -647,6 +649,8 @@ impl SmartGraph {
             true
         });
         self.readings.remove(index);
+        // Node indices in the previous path are invalid after the rebuild.
+        self.path.clear();
         if let Err(error) = self.build(db) {
             *self = before;
             return Err(error);
@@ -886,20 +890,20 @@ impl SmartGraph {
     }
 
     /// Skip one function word so 「進入的試場」 can reuse 「進入試場」.
-    fn skip_window(&self, node: &Node) -> Option<(String, String)> {
+    fn skip_window(&self, node: &Node, path: &GraphPath) -> Option<(String, String)> {
         let (left, right) = self.context_window(node);
         let mut skip_left = left.clone();
         let mut skip_right = right.clone();
-        if let Some(prev) = self.path.iter().find_map(|(index, text, _)| {
-            let other = &self.nodes[*index];
+        if let Some(prev) = path.iter().find_map(|(index, text, _)| {
+            let other = self.nodes.get(*index)?;
             (other.end() == node.start).then_some((other, text.as_str()))
         }) {
             if prev.0.span == 1 && phase_b::is_function_word(prev.1) {
                 skip_left = self.context_window(prev.0).0;
             }
         }
-        if let Some(next) = self.path.iter().find_map(|(index, text, _)| {
-            let other = &self.nodes[*index];
+        if let Some(next) = path.iter().find_map(|(index, text, _)| {
+            let other = self.nodes.get(*index)?;
             (other.start == node.end()).then_some((other, text.as_str()))
         }) {
             if next.0.span == 1 && phase_b::is_function_word(next.1) {
@@ -1148,7 +1152,7 @@ impl SmartGraph {
         None
     }
 
-    fn context_vote(&self, node: &Node) -> Option<String> {
+    fn context_vote(&self, node: &Node, path: &GraphPath) -> Option<String> {
         let (left, right) = self.context_window(node);
         self.vote_for(
             node,
@@ -1162,7 +1166,7 @@ impl SmartGraph {
                 .flatten()
         })
         .or_else(|| {
-            let (skip_left, skip_right) = self.skip_window(node)?;
+            let (skip_left, skip_right) = self.skip_window(node, path)?;
             self.vote_for(
                 node,
                 &self.vote_prefix("!ctx2!", &node.query),
@@ -1275,7 +1279,7 @@ impl SmartGraph {
             if !learned {
                 continue;
             }
-            if let Some(choice) = self.context_vote(node) {
+            if let Some(choice) = self.context_vote(node, path) {
                 choices.insert(i, choice);
                 continue;
             }
@@ -1463,7 +1467,7 @@ impl SmartGraph {
                     || (n.span == 1
                         && result.first().is_some_and(|c| c.span > 1)
                         && (n.overridden.is_some()
-                            || self.context_vote(n).is_some()
+                            || self.context_vote(n, &self.path).is_some()
                             || (n.start > 1
                                 && Self::terms()
                                     .contains_key(self.ascii_prefix(n.start - 1).as_str())))))
@@ -1551,7 +1555,9 @@ impl SmartGraph {
                 if let Some(rejected) = first.as_deref().filter(|text| *text != candidate.text) {
                     self.penalize_context_vote("!ctx2!", candidate, rejected, &left, &right);
                 }
-                if let Some((skip_left, skip_right)) = self.skip_window(&self.nodes[index]) {
+                if let Some((skip_left, skip_right)) =
+                    self.skip_window(&self.nodes[index], &self.path)
+                {
                     if skip_left != "@unknown" {
                         self.remember_context_vote("!skip2!", candidate, &skip_left, &skip_right);
                         if let Some(rejected) =
@@ -1621,6 +1627,8 @@ impl SmartGraph {
         });
         self.readings.drain(..target.span);
         self.sort_nodes();
+        // Node indices in the previous path are invalid after the shift.
+        self.path.clear();
         self.update();
         Some(SmartSegment {
             start: 0,
@@ -3156,5 +3164,28 @@ mod tests {
             insert(&mut other, &db, q);
         }
         assert_eq!(other.text(), "進入市場");
+    }
+
+    #[test]
+    fn sequential_insert_survives_learned_context_votes_on_the_shared_model() {
+        let db = shared_model();
+        let mut data = UserSnapshot::default();
+        data.bigrams.push(Bigram {
+            qstring: "!ctx2!placeholder!".into(),
+            previous: "a!b".into(),
+            current: "測".into(),
+            probability: 2.0,
+        });
+        let mut graph = SmartGraph::new();
+        graph.set_user_data(&db, &data, learned_options()).unwrap();
+        for keys in ["su3", "cl3", "g4", "vu84", "ji3", "su3"] {
+            insert(&mut graph, &db, &qstring(keys));
+        }
+        assert!(!graph.text().is_empty());
+        assert!(graph.remove(&db, graph.len() - 1).unwrap());
+        insert(&mut graph, &db, &qstring("ji3"));
+        assert!(!graph.text().is_empty());
+        assert!(graph.shift().is_some());
+        assert!(!graph.text().is_empty());
     }
 }
