@@ -11,6 +11,7 @@ description = "Shared Rust input core for chichi77 KeyKey (好好打注音)"
 crate-type = ["rlib", "staticlib", "cdylib"]
 
 [features]
+corpus-pmi = []
 default = []
 bundled-sqlite = ["rusqlite/bundled"]
 

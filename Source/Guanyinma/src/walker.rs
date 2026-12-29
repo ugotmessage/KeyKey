@@ -33,6 +33,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 */
 
 //! macOS Manjusri graph and candidate selection.
+pub mod rerank;
 use crate::candidate_filter::CandidateFilter;
 use crate::database::{Bigram, DatabaseError, ModelDatabase, Table, Unigram};
 use crate::learning::LearningOptions;
@@ -845,6 +846,51 @@ impl SmartGraph {
             .find(|word| node.unigrams.iter().any(|u| u.current == *word))
     }
 
+    #[cfg(feature = "corpus-pmi")]
+    fn follower(&self, node: &Node) -> Option<String> {
+        if node.span != 2 || node.unigrams.len() < 2 {
+            return None;
+        }
+        type Table = HashMap<(&'static str, &'static str), f64>;
+        static LINKS: std::sync::LazyLock<Table> = std::sync::LazyLock::new(|| {
+            include_str!("context-pmi.tsv")
+                .lines()
+                .map(|line| {
+                    let mut f = line.split_whitespace();
+                    (
+                        (f.next().unwrap(), f.next().unwrap()),
+                        f.next().unwrap().parse().unwrap(),
+                    )
+                })
+                .collect()
+        });
+        let adjacent = |start| {
+            self.nodes
+                .iter()
+                .find(|n| n.start == start && n.span == 2)
+                .and_then(|n| n.unigrams.first())
+                .map(|u| u.current.as_str())
+                .unwrap_or("")
+        };
+        let left = adjacent(node.start.saturating_sub(2));
+        let right = adjacent(node.end());
+        let mut scores = node
+            .unigrams
+            .iter()
+            .take(5)
+            .map(|u| {
+                let w = u.current.as_str();
+                (
+                    w,
+                    LINKS.get(&(left, w)).copied().unwrap_or_default()
+                        + LINKS.get(&(w, right)).copied().unwrap_or_default(),
+                )
+            })
+            .collect::<Vec<_>>();
+        scores.sort_by(|a, b| b.1.total_cmp(&a.1));
+        (scores[0].1 - scores[1].1 >= 2.0).then(|| scores[0].0.to_owned())
+    }
+    #[cfg(not(feature = "corpus-pmi"))]
     // Disambiguate only when one candidate has a known two-syllable follower.
     // Use the unmodified graph, so the hint cannot feed back into itself.
     fn follower(&self, node: &Node) -> Option<String> {
@@ -1979,6 +2025,52 @@ mod tests {
             ..LearningOptions::default()
         }
     }
+    #[test]
+    fn bounded_paths_respect_choices_and_preserve_long_segments() {
+        let fixture = TestModel::new(
+            &[
+                ("a", "甲", -1., 0.),
+                ("a", "假", -1.2, 0.),
+                ("b", "乙", -2., 0.),
+                ("c", "丙", -2., 0.),
+                ("abc", "甲乙丙", -1., 0.),
+            ],
+            &[],
+            &[],
+        );
+        let db = fixture.open();
+        let mut graph = SmartGraph::new();
+        graph
+            .set_user_data(&db, &UserSnapshot::default(), learned_options())
+            .unwrap();
+        insert(&mut graph, &db, "a");
+        let list = graph.nbest(0);
+        assert_eq!(list.paths.len(), 2);
+        assert!(list.margin.unwrap() > 0. && list.ambiguous);
+        assert_eq!(list.fuse(&[(0, -2.), (1, 0.)], 0.5), 1);
+        assert_eq!(list.fuse(&[(1, 0.), (0, -2.)], 0.5), 1);
+        assert_eq!(list.fuse(&[(0, -2.), (0, 0.)], 0.5), 0);
+        assert_eq!(list.fuse(&[(0, f64::NAN), (1, 0.)], 0.5), 0);
+        for q in ["b", "c"] {
+            insert(&mut graph, &db, q);
+        }
+        assert!(graph
+            .nbest(5)
+            .paths
+            .iter()
+            .all(|p| p.segments.len() == 1 && p.segments[0].span == 3));
+        let selected = graph
+            .candidates_at(0, false)
+            .into_iter()
+            .find(|x| x.text == "假")
+            .unwrap();
+        graph.select(&selected);
+        let locked = graph.nbest(5);
+        assert!(locked.protected);
+        assert!(locked.paths[0].text.starts_with("假"));
+        assert_eq!(locked.fuse(&[(0, -99.), (1, 0.)], 0.5), 0);
+    }
+
     #[test]
     fn right_context_breaks_an_ambiguous_pair_without_replacing_manual_choices() {
         let fixture = TestModel::new(

@@ -267,6 +267,9 @@ impl SmartState {
     pub(crate) fn reading_sources(&self) -> &[Option<String>] {
         &self.reading_sources
     }
+    pub fn nbest(&self, k: usize) -> crate::walker::rerank::Ranking {
+        self.graph.nbest(k)
+    }
     pub fn segments(&self) -> Vec<SmartSegment> {
         self.graph.segments()
     }

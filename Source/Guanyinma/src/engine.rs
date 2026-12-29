@@ -687,6 +687,9 @@ impl InputSession {
         result.state.page_size = result.selection_keys()?.len();
         Ok(result)
     }
+    pub fn nbest(&self, k: usize) -> crate::walker::rerank::Ranking {
+        self.state.smart.nbest(k)
+    }
     pub fn snapshot(&self) -> SessionSnapshot {
         self.make_snapshot(Effects::default())
     }

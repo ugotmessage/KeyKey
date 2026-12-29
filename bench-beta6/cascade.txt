@@ -1,0 +1,10 @@
+fallback ms 27.762708
+mean cache ms 0.005325458
+fallback ms 28.135292
+mean cache ms 0.0052165
+fallback ms 27.22525
+mean cache ms 0.012794584
+fallback ms 27.371209
+mean cache ms 0.005168625
+fallback ms 27.499042
+mean cache ms 0.005076541

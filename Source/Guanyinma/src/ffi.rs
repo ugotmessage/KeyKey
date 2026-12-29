@@ -658,6 +658,60 @@ pub unsafe extern "C" fn guanyinma_user_archive_validate(
     })
 }
 
+/// Read-only N-best and fusion preview. Never commit or mutate host input.
+///
+/// # Safety
+/// Same lifetime rules as session_apply. Request and output must not alias.
+#[no_mangle]
+pub unsafe extern "C" fn guanyinma_session_rank(
+    session: *const GuanyinmaSession,
+    request: *const u8,
+    length: usize,
+    output: *mut *mut GuanyinmaResult,
+) -> i32 {
+    #[derive(serde::Deserialize, Default)]
+    #[serde(default, deny_unknown_fields)]
+    struct Request {
+        k: usize,
+        texts: Vec<String>,
+        scores: Vec<(usize, f64)>,
+        alpha: f64,
+    }
+    boundary(|| {
+        if output.is_null() {
+            return Err(FfiError::invalid("missing result slot"));
+        }
+        // SAFETY: valid unused result slot by contract.
+        unsafe { output.write(ptr::null_mut()) };
+        if session.is_null() || length > 65536 {
+            return Err(FfiError::invalid("invalid ranking request"));
+        }
+        // SAFETY: request is readable for length bytes.
+        let json = unsafe { input(request, length, "rank") }?;
+        let req: Request =
+            serde_json::from_str(json).map_err(|_| FfiError::invalid("invalid ranking options"))?;
+        // SAFETY: handle stays live throughout this call.
+        let handle = unsafe { &*session };
+        let state = handle.session.lock().map_err(|_| FfiError {
+            code: GUANYINMA_PANIC,
+            message: "invalid session".into(),
+        })?;
+        let ranking = state.nbest(req.k);
+        let winner = if ranking.paths.iter().map(|p| &p.text).eq(req.texts.iter()) {
+            ranking.fuse(&req.scores, req.alpha)
+        } else {
+            0
+        };
+        let row_count = ranking.paths.len();
+        let json = serde_json::to_vec(&serde_json::json!({"ranking":ranking,"winner":winner}))
+            .map_err(|_| FfiError::invalid("ranking serialization failed"))?;
+        let result = GuanyinmaResult { json, row_count };
+        // SAFETY: independent allocation owned by caller until result_close.
+        unsafe { output.write(Box::into_raw(Box::new(result))) };
+        Ok(())
+    })
+}
+
 /// Copies the current state without emitting any new host effects.
 ///
 /// # Safety

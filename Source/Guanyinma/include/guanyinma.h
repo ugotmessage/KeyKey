@@ -397,6 +397,13 @@ int32_t GUANYINMA_CALL guanyinma_session_apply(
     const GuanyinmaSession *session,
     const uint8_t *operation, size_t operation_length, GuanyinmaResult **output);
 
+/* Read-only preview. Same buffer contract as apply. JSON {} returns up to 5
+ * paths. For fusion supply k, texts in original order, scores [[index,score]],
+ * alpha in [0,0.5]. Stale/incomplete scores keep winner 0. Never auto-commit. */
+int32_t GUANYINMA_CALL guanyinma_session_rank(
+    const GuanyinmaSession *session,
+    const uint8_t *request, size_t length, GuanyinmaResult **output);
+
 int32_t GUANYINMA_CALL guanyinma_session_snapshot(
     const GuanyinmaSession *session, GuanyinmaResult **output);
 
