@@ -1067,4 +1067,42 @@ fn replace_user_phrases_invalid_batch_or_locked_write_preserves_active_input() {
     );
 }
 
+#[test]
+fn phrase_merge_first_candidate_learns_once_across_apps_and_supplement_covers_zixuangu() {
+    let learning = LearningOptions {
+        candidate_overrides: true,
+        bigrams: true,
+        ..LearningOptions::default()
+    };
+    let profile = Profile::new();
+
+    // Supplement provides 自選股 on cold start.
+    let mut cold = profile.session(InputMethod::Smart, learning);
+    assert_eq!(type_keys(&mut cold, "y4vm03ej3").composition, "自選股");
+    drop(cold);
+
+    // Standalone 自選 loses to 字+選 on cold start, with 自選 as candidate #1.
+    // Selecting candidate #1 once must persist and apply across apps.
+    let mut input = profile.session(InputMethod::Smart, learning);
+    input
+        .apply(InputOperation::SetApp {
+            app_id: "ru.keepcoder.telegram".into(),
+        })
+        .unwrap();
+    assert_eq!(type_keys(&mut input, "y4vm03").composition, "字選");
+    let opened = open(&mut input, 0);
+    assert_eq!(opened.candidates.first().map(String::as_str), Some("自選"));
+    assert_eq!(select_text(&mut input, "自選").composition, "自選");
+    assert_eq!(key(&mut input, Key::Return).effects.commit, "自選");
+    drop(input);
+
+    let mut reopened = profile.session(InputMethod::Smart, learning);
+    reopened
+        .apply(InputOperation::SetApp {
+            app_id: "com.apple.Safari".into(),
+        })
+        .unwrap();
+    assert_eq!(type_keys(&mut reopened, "y4vm03").composition, "自選");
+}
+
 mod context;

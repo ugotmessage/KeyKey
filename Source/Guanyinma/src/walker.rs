@@ -374,12 +374,18 @@ impl SmartGraph {
         left: &str,
         right: &str,
     ) {
+        let prefix = self.vote_prefix(namespace, &candidate.query);
+        self.remember_context_vote_with_prefix(&prefix, candidate, left, right);
+    }
+    fn remember_context_vote_with_prefix(
+        &mut self,
+        prefix: &str,
+        candidate: &SmartCandidate,
+        left: &str,
+        right: &str,
+    ) {
         let previous = format!("{left}!{right}");
-        let qstring = format!(
-            "{}{previous}!{}",
-            self.vote_prefix(namespace, &candidate.query),
-            candidate.text
-        );
+        let qstring = format!("{prefix}{previous}!{}", candidate.text);
         let count = self
             .user
             .bigrams
@@ -1218,12 +1224,20 @@ impl SmartGraph {
                 continue;
             };
             // Boundary corrections need the same neighbours, including empty sides.
-            if (node.span == 1 || node.unigrams.len() == 1) && (l != left || r != right) {
+            if node.span == 1 && (l != left || r != right) {
                 continue;
             }
-            let strength = usize::from(!left.is_empty() && l == left)
-                + usize::from(!right.is_empty() && r == right);
-            if strength == 0 || strength < best {
+            let strength = if node.span >= 2 && l.is_empty() && r.is_empty() {
+                1
+            } else {
+                let matched = usize::from(!left.is_empty() && l == left)
+                    + usize::from(!right.is_empty() && r == right);
+                if matched == 0 {
+                    continue;
+                }
+                matched + 1
+            };
+            if strength < best {
                 continue;
             }
             if strength > best {
@@ -1235,8 +1249,7 @@ impl SmartGraph {
         }
         let total: f64 = votes.values().sum();
         votes.into_iter().find_map(|(value, count)| {
-            (count * 2. > total && (count >= 2. || (node.span > 1 && node.unigrams.len() > 1)))
-                .then(|| value.to_owned())
+            (count * 2. > total && (count >= 2. || node.span > 1)).then(|| value.to_owned())
         })
     }
 
@@ -1508,6 +1521,8 @@ impl SmartGraph {
         }) else {
             return false;
         };
+        let in_path = self.path.iter().any(|(node, _, _)| *node == index);
+        let phrase_merge = candidate.span >= 2 && !in_path;
         let first = self
             .path
             .iter()
@@ -1536,7 +1551,8 @@ impl SmartGraph {
         let eligible = learn && !is_special_query(&candidate.query);
         let contextual = eligible
             && self.phrase_context()
-            && ((candidate.span >= 2 && self.nodes[index].unigrams.len() > 1)
+            && (phrase_merge
+                || (candidate.span >= 2 && self.nodes[index].unigrams.len() > 1)
                 || self.nodes.iter().any(|other| {
                     other.span > 1
                         && other.start < self.nodes[index].end()
@@ -1547,8 +1563,9 @@ impl SmartGraph {
         let mut scoped = false;
         if contextual {
             let (left, right) = self.context_window(&self.nodes[index]);
-            scoped = !right.is_empty() || (candidate.span >= 2 && !left.is_empty());
-            if scoped && left != "@unknown" {
+            let has_context = !right.is_empty() || (candidate.span >= 2 && !left.is_empty());
+            scoped = has_context || phrase_merge;
+            if has_context && left != "@unknown" {
                 // One row per choice in the existing bounded Bigram cache.
                 // Store a count only in this namespace, never in model rows.
                 self.remember_context_vote("!ctx2!", candidate, &left, &right);
@@ -1573,6 +1590,14 @@ impl SmartGraph {
                         }
                     }
                 }
+            }
+            if phrase_merge {
+                // A multi-character dictionary phrase explicitly selected over a
+                // competing split (e.g. 字+選 -> 自選) should stick in one choice
+                // across apps and standalone re-entry without leaking in-path
+                // homophone overrides across app buckets.
+                let global_prefix = format!("!ctx2!{}!", candidate.query);
+                self.remember_context_vote_with_prefix(&global_prefix, candidate, "", "");
             }
         }
         if eligible
@@ -3187,5 +3212,99 @@ mod tests {
         assert!(!graph.text().is_empty());
         assert!(graph.shift().is_some());
         assert!(!graph.text().is_empty());
+    }
+
+    #[test]
+    fn selecting_first_candidate_phrase_merge_learns_in_one_choice_across_apps() {
+        let fixture = TestModel::new(
+            &[
+                ("a", "字", -2.6988, -0.0785),
+                ("a", "自", -2.6989, -0.0306),
+                ("b", "選", -3.1478, -0.1652),
+                ("c", "股", -3.6286, -0.0017),
+                ("ab", "自選", -6.0123, 0.0),
+            ],
+            &[],
+            &[],
+        );
+        let db = fixture.open();
+        let mut graph = SmartGraph::new();
+        graph
+            .set_user_data(&db, &UserSnapshot::default(), learned_options())
+            .unwrap();
+        graph.set_app_id("ru.keepcoder.telegram");
+        for q in ["a", "b", "c"] {
+            insert(&mut graph, &db, q);
+        }
+        assert_eq!(graph.text(), "字選股");
+        let candidates = graph.candidates_at(0, false);
+        assert_eq!(candidates[0].text, "自選");
+        assert!(graph.select(&candidates[0]));
+        assert_eq!(graph.text(), "自選股");
+        assert!(!graph.drain_user_changes().is_empty());
+        let data = UserSnapshot {
+            bigrams: graph.user.bigrams.clone(),
+            overrides: graph.user.overrides.clone(),
+            ..UserSnapshot::default()
+        };
+
+        for app in ["ru.keepcoder.telegram", "com.apple.Safari"] {
+            let mut replay = SmartGraph::new();
+            replay.set_user_data(&db, &data, learned_options()).unwrap();
+            replay.set_app_id(app);
+            for q in ["a", "b", "c"] {
+                insert(&mut replay, &db, q);
+            }
+            assert_eq!(replay.text(), "自選股", "app={app}");
+        }
+
+        let mut standalone = SmartGraph::new();
+        standalone
+            .set_user_data(&db, &data, learned_options())
+            .unwrap();
+        standalone.set_app_id("com.apple.Safari");
+        for q in ["a", "b"] {
+            insert(&mut standalone, &db, q);
+        }
+        assert_eq!(standalone.text(), "自選");
+    }
+
+    #[test]
+    fn selecting_standalone_phrase_merge_learns_without_neighbors() {
+        let fixture = TestModel::new(
+            &[
+                ("a", "字", -2.6988, -0.0785),
+                ("a", "自", -2.6989, -0.0306),
+                ("b", "選", -3.1478, -0.1652),
+                ("ab", "自選", -6.0123, 0.0),
+            ],
+            &[],
+            &[],
+        );
+        let db = fixture.open();
+        let mut graph = SmartGraph::new();
+        graph
+            .set_user_data(&db, &UserSnapshot::default(), learned_options())
+            .unwrap();
+        for q in ["a", "b"] {
+            insert(&mut graph, &db, q);
+        }
+        assert_eq!(graph.text(), "字選");
+        let candidates = graph.candidates_at(0, false);
+        assert_eq!(candidates[0].text, "自選");
+        assert!(graph.select(&candidates[0]));
+        assert_eq!(graph.text(), "自選");
+        let data = UserSnapshot {
+            bigrams: graph.user.bigrams.clone(),
+            overrides: graph.user.overrides.clone(),
+            ..UserSnapshot::default()
+        };
+
+        let mut replay = SmartGraph::new();
+        replay.set_user_data(&db, &data, learned_options()).unwrap();
+        for q in ["a", "b"] {
+            insert(&mut replay, &db, q);
+        }
+        assert_eq!(replay.text(), "自選");
     }
 }
