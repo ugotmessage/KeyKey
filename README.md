@@ -1,110 +1,81 @@
-# 好好打注音
+# 好好打注音（HaoHao Zhuyin）
 
-只是想好好打字而已，所以改了一下。
+打「ㄕˋ ㄔㄤˇ」時，聊股票想要的是「市場」，談考試想要的卻是「試場」。如果你剛把「市場」改成「試場」，下一次打「股票市場」時，還得再改回來嗎？
 
-## 桌面測試版 2.0.0-beta1
+**好好打注音希望記住你在什麼情況下選了哪個詞。** 它會參考組字區內的前後文和你過去的選擇，調整同音詞的候選順序，讓不同場合的用詞習慣可以並存。
 
-[GitHub Releases](https://github.com/ugotmessage/KeyKey/releases) 提供已通過驗收的檔案。若尚未列出平台安裝檔，代表仍在驗證中。請核對 SHA-256，升級前先備份詞庫。
+好好打注音是從 [琦琦輸入法（polobread/KeyKey）](https://github.com/polobread/KeyKey) 延伸開發的開源中文輸入法。這個分支著重於語境選詞、個人化學習，以及在 macOS 上更清楚地呈現選字範圍。
 
-| 平台 | 安裝說明 | 適用環境 |
-|---|---|---|
-| [macOS 下載](https://github.com/ugotmessage/KeyKey/releases) | [安裝指南](MACOS_INSTALL.md) | Apple Silicon，macOS 15 以上 |
-| [Windows 下載](https://github.com/ugotmessage/KeyKey/releases) | [安裝指南](WINDOWS_INSTALL.md) | x64，需通過簽章驗證 |
-| [Linux 下載](https://github.com/ugotmessage/KeyKey/releases) | [安裝指南](LINUX_INSTALL.md) | Ubuntu 24.04 amd64，Fcitx 5 |
+[安裝與建置](#安裝與建置) · [語境選字實驗](Source/Guanyinma/tests/context/README.md) · [共用核心](Source/Guanyinma/README.md) · [隱私說明](PRIVACY.md)
 
-![macOS 測試版深色設定與候選字預覽](docs/haohao-macos-beta.png)
+## 同一組注音，放進不同的句子
 
-macOS 新增手動深淺外觀與四款主題。各平台沿用原生介面，功能與設定位置可能不同。
-Windows 目前請手動查看此專案的 Releases，不使用上游更新站。
+以下是專案用來測試選詞的例句。粗體標出每句想要輸入的詞。
 
-[建置指南](BUILDING.md) · [更新紀錄](CHANGELOG.md) · [授權說明](LICENSING.md) · [第三方聲明](THIRD-PARTY-NOTICES.md)
+| 讀音 | 一種用法 | 另一種用法 |
+| --- | --- | --- |
+| ㄕˋ ㄔㄤˇ | 股票**市場**上漲 | 考生**試場**安靜 |
+| ㄅㄠˋ ㄔㄡˊ | 投資**報酬**增加 | 敵人**報仇**成功 |
+| ㄓˋ ㄔㄥˊ | 晶片**製程**升級 | 木材**製成**家具 |
+| ㄔㄥˊ ㄕˋ | 電腦**程式**更新 | 海邊**城市**發展 |
+| ㄐㄧˋ ㄕㄨˋ | 研發**技術**創新 | 自動**計數**工具 |
+| ㄈㄢˇ ㄧㄥˋ | 化學**反應**快速 | 價格**反映**需求 |
 
-本專案衍生自 [polobread/KeyKey](https://github.com/polobread/KeyKey)，基於 Yahoo! KeyKey 與 OpenVanilla。與 Yahoo 無隸屬關係。
+## 選過的詞，下一次怎麼排？
 
-## Guanyinma：六平台共用核心
+假設你在「晶片製程升級」裡手動選了「製程」，又在「木材製成家具」裡選了「製成」。下次打「晶片製程改善」時，輸入法可以沿用「晶片」這個線索，即使句尾已經換了。
 
-1.5.0 改採 **Guanyinma（觀音嬤）** 作為唯一的輸入核心。名稱取自臺語對觀世音菩薩的親切稱呼「觀音嬤」，Guanyinma 是這個稱呼的專案拼寫。
+- **前後文一起看。** 選擇多音節詞時，輸入法會參考左右各最多兩個讀音。前後都符合的紀錄優先，只有一邊符合的紀錄也能提供線索。
+- **讓多次選擇累積成偏好。** 同樣的語境裡出現不同選擇時，票數過半的詞才會取得優先權。已經靠學習排到第一位的候選詞，再選一次仍會保留原本的偏好。
+- **沒有個人紀錄時，參考分類詞庫。** 兩個候選詞的分數接近，而且前一個詞能明確指向其中一個候選詞的分類時，輸入法會用這項線索輔助判斷。
 
-取名「觀音嬤」，也借用觀音菩薩慈悲照顧眾生的形象。我們希望這套共用核心也能照顧不同平台與裝置，讓大家無論使用哪個平台，都能穩定、順暢地輸入中文。命名靈感參考[艋舺龍山寺官網〈認識奉祀神祇〉](https://www.lungshan.org.tw/tw/02_1_1_gods.php)。
+語境學習需要同時開啟相鄰詞模型（Bigram）、相鄰詞學習和候選偏好記憶。這項運算在本機完成，取用範圍限於當下的組字區，遇到標點或直接輸入的文字就會停止。輸入法不必讀取你正在編輯的整份文件。
 
-過去 macOS／Windows 的好打注音採用 **Manjusri（文殊菩薩）** 核心，目前已由 Guanyinma 接替。1.5.0 不再內建 Manjusri 或各平台原有的舊輸入引擎。
+## 在 macOS 上看清楚正在改哪幾個字
 
-Guanyinma 以 Rust 實作，讓 Windows、macOS、iOS、Android、Linux 與 FreeBSD 共用好打注音、傳統注音、倉頡與簡易的輸入邏輯、候選排序及學習機制。各平台保留適合自己的原生介面、鍵盤與文字輸入接合。
+開啟候選窗時，組字區會標示這次選字涵蓋的範圍。選單字時標出一個字，選詞時標出整段詞。選完後標示隨即消失，整句仍留在組字區，方便你繼續修改。
 
-共用單一核心後，演算法修正與新能力可以集中維護、測試，再由各平台接入，減少重複實作與維護成本，也讓各平台更容易補齊功能、持續擴充。介面、設定與可用功能仍依各平台系統能力而異，詳見[跨平台功能與設定支援表](docs/CROSS_PLATFORM_SETTINGS_ROADMAP.md)。
+例如，打出「你好」後想把「你」換成「妳」，選完「妳」就能接著編輯「妳好」，等整句確認後再送出。
 
-技術細節見 [Guanyinma 核心文件](Source/Guanyinma/README.md)。
+## 語境選字實驗
 
-## 開發與提交
+為了看看學過的選擇能否用在新句子上，專案先以 16 次手動選詞建立偏好，再用股票、半導體與日常生活的短句測試。開發時使用了 36 句，另保留 24 句在調整完成後評估。
 
-如果用起來有哪裡不順手，或有想保留的輸入習慣，歡迎告訴我。因為個人時間有限，
-目前暫時不接受外部 PR；問題回報與資料授權的說明放在[參與說明](CONTRIBUTING.md)。
+以下是 **24 句保留組**的結果，每句只評估指定的雙字詞。
 
-維護者與協助開發的 agent 修改程式、文件與 CI 時，都在工作分支 commit 和 push，
-再建立 PR，由維護者親自 review 和 merge 到 `master`。Agent 不得自行合併或啟用自動合併，
-也不要直接在 `master` commit 或 push。
-同步最新主分支可在工作分支執行 `git pull --no-rebase origin master`；提交前保留既有修改，
-檢查差異並完成與變更相關的驗證。發布另保留變更審查與人工核准；
-詳細規則見 [AGENTS.md](AGENTS.md) 與 [Code signing policy](CODE_SIGNING_POLICY.md)。
+| 評估項目 | 改良前 | 改良後 |
+| --- | ---: | ---: |
+| 目標詞排在候選第一位 | 6/24（25.0%） | 11/24（45.8%） |
+| 目標詞出現在前三個候選 | 19/24（79.2%） | 20/24（83.3%） |
+| 開啟候選窗前已組出目標詞 | 10/24（41.7%） | 14/24（58.3%） |
 
-## 文件
+這批短句由人工挑選，結果只適用於這組實驗。部分例句仍會選錯，例如「設備計數功能」的首選排名就有退步。完整報告列出測試版本、進步與退步案例，以及重現步驟。
 
-- [1.5.0 共用核心遷移](docs/CROSS_PLATFORM_V1_5_0_RELEASE.md)：Guanyinma 發布主軸、升級資料界線與六平台交付條件
-- [跨平台輸入法設定支援表與 Roadmap](docs/CROSS_PLATFORM_SETTINGS_ROADMAP.md)：七種平台／鍵盤情境、功能缺口與開發日期
-- [macOS 圖文安裝與使用指南](MACOS_INSTALL.md)：首次安裝、日常選字、符號與偏好設定
-- [macOS App Store Connect 上架可行性與發行計畫](docs/MACOS_APP_STORE_PLAN.md)：Apple
-  現行政策阻礙、第三方輸入法經驗、商店外發行改善與未來上架 gate
-- [功能圖解與索引](docs/WINDOWS_FEATURE_GUIDE.md)：四種輸入法、省略聲調、Shift、Caps Lock、符號表、倉頡提前選字與候選窗比例；Windows 為主、macOS 補充
-- [Windows 安裝與使用指南](WINDOWS_INSTALL.md)：安裝精靈、啟用、選字、新版設定與解除安裝
-- [Linux 安裝與使用指南](LINUX_INSTALL.md)：Ubuntu 24.04 的套件安裝、Fcitx 5 設定、注音選字與實拍圖
-- [Linux `./configure` 編譯安裝與使用指南](LINUX_CONFIGURE_INSTALL.md)：Ubuntu 24.04 的原始碼安裝、啟用、試打與移除
-- [iOS 安裝與使用指南](IOS_INSTALL.md)：App Store 安裝、加入鍵盤、日常操作與實體鍵盤編輯器
-- [Android 安裝與使用指南](ANDROID_INSTALL.md)：Google Play 正式版安裝、啟用鍵盤、觸控與實體鍵盤操作
-- [BUILDING.md](BUILDING.md)：各平台建置、測試、安裝與打包
-- [五平台心經長文 functional test](tests/HEART_SUTRA_FUNCTIONAL.md)：關閉關聯詞庫後逐字輸入，核對全文及每字候選順位
-- [Linux／FreeBSD Guanyinma 接合](docs/GUANYINMA_LINUX_ADAPTER.md)：現行核心、桌面偏好、詞庫管理與分層驗證
-- [Windows TSF README](Source/Loaders/Windows-TSF/README.md)：Windows frontend
-  的實作、部署及驗證細節
-- [Android IME README](Source/Loaders/Android-IME/README.md)：Android 鍵盤配置、
-  建置與啟用方式
-- [iOS Keyboard README](Source/Loaders/iOS-Keyboard/README.md)：iOS extension 架構、
-  建置方式與平台限制
-- [CHANGELOG.md](CHANGELOG.md)：版本更新內容
-- [App Store / Google Play 素材](StoreAssets/README.md)：商店圖片、來源截圖、內文與發布管道
-- [Installer README](Installer/README.md)：macOS 安裝包、簽署及 notarization
-- [LICENSING.md](LICENSING.md)：Yahoo BSD、原創 frontend／AI 資料 MIT 與第三方授權範圍
-- [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md)：第三方素材與授權
+[閱讀實驗報告](Source/Guanyinma/tests/context/README.md) · [查看訓練與開發例句](Source/Guanyinma/tests/context/cases.txt) · [查看保留組例句](Source/Guanyinma/tests/context/holdout.txt)
 
-## 詞庫與限制
+## 安裝與建置
 
-**本專案可授權的 AI 文章與資料庫原創內容採 MIT 授權。**
-`DataSource/AISyntheticArticles/` 的 AI 文章，以及
-`DataSource/AISyntheticBigram/` 的 AI 合成語料與本專案原創的衍生資料庫內容、
-bigram 資料、計數及權重，包括匯出檔及併入資料庫的相應部分，
-在專案權利人有權授權的範圍內允許使用、重製、修改、散布、商用、模型訓練與評測，
-須保留適用的 MIT 著作權與授權聲明；第三方資料維持各自授權。範圍詳見
-[AI 資料聲明](LICENSES/AI-DATA-NOTICE.txt)。
+好好打注音沿用以 Rust 撰寫的 Guanyinma（觀音嬤）共用核心，提供好打注音、傳統注音、倉頡與簡易輸入邏輯。各平台有各自的鍵盤、候選窗與系統整合方式。
 
-公開 repository 內含 McBopomofo 的字音與詞頻資料，以及 33 份以 MIT License
-釋出的分類關聯詞詞庫。分類詞庫由自動化方式生成、推論與整理，沒有逐筆人工校正，
-可能含有錯誤；不保證正確性或完整性，詳見
-[`DataSource/chichi77Collection`](DataSource/chichi77Collection/README.md)。
+本專案的安裝包與適用系統請以 [好好打注音 Releases](https://github.com/ugotmessage/KeyKey/releases) 實際列出的檔案為準。下列文件涵蓋六個平台的原始碼與安裝方式，部分沿用上游發行資訊。若要使用這個分支的改良功能，請確認下載來源，或依照[建置指南](BUILDING.md)自行編譯。
 
-六大平台均提供「好打注音」整句組字模式，
-並可切回傳統逐字注音；已發布套件的功能仍以各版本安裝指南為準。目前原始碼共用預先產生的
-1.5.3 模型，平台建置只驗證與複製，不各自重建。模型以 McBopomofo 的 MIT 授權資料為基礎，
-Bigram 使用 2,300 篇合成文章建模，固定 131 篇文章驗證，並依專案流程整合詞條與讀音補充；
-不使用 Yahoo 未釋出的中研院語料。來源及內容雜湊以[模型 manifest](DataSource/AISyntheticBigram/smart-mandarin-model-manifest.json)為準。
-合成資料不代表完整的臺灣繁中語料分布，也不保證各種文章都能免選字。
+| 平台 | 文件 |
+| --- | --- |
+| macOS | [安裝與使用](MACOS_INSTALL.md) |
+| Windows | [安裝與使用](WINDOWS_INSTALL.md) |
+| Linux | [Ubuntu 與 Fcitx 5](LINUX_INSTALL.md) |
+| FreeBSD | [安裝與設定](FREEBSD_INSTALL.md) |
+| Android | [安裝與設定](ANDROID_INSTALL.md) |
+| iOS | [安裝與設定](IOS_INSTALL.md) |
 
-<a id="english"></a>
+### 桌面版開發進度
 
-## License
+三個桌面平台使用[同一份測試版號](update/desktop_beta.py)。請從[下載頁](https://github.com/ugotmessage/KeyKey/releases)選同一個版本下的安裝檔，尚未列出的平台仍在驗證中。macOS 版提供三種外觀模式與四款主題配色，可在偏好設定中即時預覽候選窗，也能從設定頁查詢本專案的 GitHub 更新。
 
-This is a mixed-license repository. Original Android, iOS, and Windows TSF
-frontend material is Copyright (c) 2026 Chui-Ping Cheng and distributed under
-the [MIT License](LICENSES/MIT.txt). The original Yahoo! KeyKey source and
-modifications derived from it remain under the BSD 3-Clause License in
-[LICENSE.txt](LICENSE.txt).
-See [LICENSING.md](LICENSING.md) for the scope map and
-[THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md) for third-party material.
+## 專案沿革與致謝
+
+Yahoo! KeyKey 於 2012 年以 BSD 3-Clause 授權釋出原始碼。[琦琦輸入法](https://github.com/polobread/KeyKey) 在這個基礎上延續跨平台開發，並建立 Guanyinma 共用核心。好好打注音從琦琦輸入法分支而來，沿用這些成果，繼續改進語境選詞與日常輸入體驗。
+
+感謝琦琦輸入法的作者與貢獻者、Yahoo! KeyKey、OpenVanilla／PlainVanilla，以及提供詞庫資料的小麥注音。各項程式碼、詞庫及第三方資源依其各自的授權條款使用。
+
+[授權說明](LICENSING.md) · [授權條款](LICENSE.txt) · [第三方資源聲明](THIRD-PARTY-NOTICES.md) · [參與開發](CONTRIBUTING.md)

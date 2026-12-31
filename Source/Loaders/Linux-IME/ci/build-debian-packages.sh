@@ -47,9 +47,13 @@ if [[ ! "$product_version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
   exit 1
 fi
 
-# Preserve beta identity for notification comparisons even though the existing
-# Debian artifact names use the base product version. Source archive builds can
+# Dedicated artifact builds use Debian ~betaN versions. Source archives can
 # supply KEYKEY_UPDATE_VERSION explicitly; exact-tag builds derive it here.
+if [[ "${GITHUB_EVENT_NAME:-}" == workflow_dispatch && "${GITHUB_REF:-}" == refs/heads/build/desktop-beta/* &&
+      -z "${KEYKEY_UPDATE_VERSION:-}" ]]; then
+  desktop_version=$(python3 "$repository_root/update/desktop_beta.py")
+  export KEYKEY_UPDATE_VERSION=$desktop_version
+fi
 if [[ -z "${KEYKEY_UPDATE_VERSION:-}" ]]; then
   exact_tag=$(git -c "safe.directory=$repository_root" -C "$repository_root" \
     describe --tags --exact-match HEAD 2>/dev/null || true)
@@ -68,12 +72,16 @@ if version_key(sys.argv[2])[:3] != version_key(sys.argv[3])[:3]:
     raise SystemExit("KEYKEY_UPDATE_VERSION must match the Unix product version")
 PY
 
+package_version=$product_version
+if [[ -n "${desktop_version:-}" ]]; then
+  package_version=${KEYKEY_UPDATE_VERSION/-beta/~beta}
+fi
 case "$variant" in
   release-candidate)
-    debian_version="${product_version}-1+${version_suffix}"
+    debian_version="${package_version}-1+${version_suffix}"
     ;;
   upgrade-fixture)
-    debian_version="${product_version}~preview1-1+${version_suffix}"
+    debian_version="${package_version}~preview1-1+${version_suffix}"
     ;;
 esac
 if [[ -n "${KEYKEY_DEBIAN_VERSION:-}" ]]; then
